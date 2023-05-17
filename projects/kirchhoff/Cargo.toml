@@ -1,17 +1,17 @@
 [package]
-name = "sub_projects"
-publish = false
+name = "kirchhoff"
 version = "0.0.0"
 authors = ["Aster <192607617@qq.com>"]
-description = "..."
-repository = "https://github.com/oovm/sub_projects"
-documentation = "https://docs.rs/sub_projects"
+description = "circuit simulator"
+repository = "https://github.com/oovm/kirchhoff"
+documentation = "https://docs.rs/kirchhoff"
 readme = "Readme.md"
 license = "MPL-2.0"
 edition = "2021"
 exclude = ["package.json", "tests/**"]
 
 [dependencies]
+num-traits = "0.2.14"
 
 [dev-dependencies]
 
