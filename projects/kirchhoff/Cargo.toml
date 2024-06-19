@@ -5,12 +5,13 @@ authors = ["Aster <192607617@qq.com>"]
 description = "circuit simulator"
 repository = "https://github.com/oovm/kirchhoff"
 documentation = "https://docs.rs/kirchhoff"
-readme = "Readme.md"
+readme = "readme.md"
 license = "MPL-2.0"
 edition = "2021"
 exclude = ["package.json", "tests/**"]
 
 [dependencies]
+shape-core = "0.1.14"
 num-traits = "0.2.14"
 
 [dev-dependencies]
