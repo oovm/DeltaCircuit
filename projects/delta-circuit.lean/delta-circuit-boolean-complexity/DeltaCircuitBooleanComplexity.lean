@@ -7,4 +7,5 @@ import DeltaCircuitBooleanComplexity.Formula
 import DeltaCircuitBooleanComplexity.Restriction
 import DeltaCircuitBooleanComplexity.Mod3GateElimination
 import DeltaCircuitBooleanComplexity.SortingCollision
+import DeltaCircuitBooleanComplexity.SortingLowerBound
 import DeltaCircuitBooleanComplexity.ParityAC0
