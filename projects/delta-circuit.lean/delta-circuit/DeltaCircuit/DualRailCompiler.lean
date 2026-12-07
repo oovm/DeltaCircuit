@@ -28,6 +28,23 @@ def ValueProjectionSound (circuit : Circuit Value Delta specification) : Prop :=
     (y : Fin circuit.outputs.length → Value) (dy : Fin circuit.outputs.length → Delta),
     DualCompiled circuit x dx y dy → circuit.Semantics x y
 
+/-- 双线执行的值投影保持每条门方程。 -/
+theorem valueProjectionSound (circuit : Circuit Value Delta specification) :
+    ValueProjectionSound circuit := by
+  intro x dx y dy compiled
+  obtain ⟨assignment, inputAgreement, outputAgreement, consistent⟩ := compiled
+  let valueAssignment : Nat → Value := fun wire => (assignment wire).value
+  refine ⟨valueAssignment, ?_, ?_, ?_⟩
+  · intro i
+    have agreement := congrArg DualRail.value (inputAgreement i)
+    exact agreement
+  · intro i
+    have agreement := congrArg DualRail.value (outputAgreement i)
+    exact agreement
+  · intro i
+    have agreement := congrArg DualRail.value (consistent i)
+    exact agreement
+
 /-- 对单根输入线施加扰动 `t` 时，双线输入向量。 -/
 def singleRailPerturbation (x t : Value) : DualRail Value Value :=
   ⟨x, t⟩
