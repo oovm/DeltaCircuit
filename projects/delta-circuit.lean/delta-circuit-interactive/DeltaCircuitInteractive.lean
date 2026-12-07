@@ -1,0 +1,6 @@
+/-
+扩展方向：随机、NP 与 PCP。耦合 `dr = 0`、自由猜值 `dw`、BLR 线性测试。
+-/
+import DeltaCircuitInteractive.Basic
+import DeltaCircuitInteractive.BLRTest
+import DeltaCircuitInteractive.PCP
