@@ -3,5 +3,6 @@
 -/
 import DeltaCircuitSpaceTime.Basic
 import DeltaCircuitSpaceTime.RegisterMachine
+import DeltaCircuitSpaceTime.StreamingEquality
 import DeltaCircuitSpaceTime.StreamingPalindrome
 import DeltaCircuitSpaceTime.TimeSpaceTradeoff
