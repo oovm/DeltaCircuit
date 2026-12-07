@@ -12,3 +12,11 @@ time-travel.*
 # Rust
 target/
 Cargo.lock
+
+# Lean
+.lake/
+lake-packages/
+build/
+*.olean
+*.ilean
+*.trace
