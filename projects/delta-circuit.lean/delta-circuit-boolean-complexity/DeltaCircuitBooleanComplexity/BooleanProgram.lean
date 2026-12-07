@@ -193,6 +193,88 @@ theorem firstOutput_independent_of_tail
   rw [firstGateLeft, firstGateRight, assign_inputs a b tail 0,
     assign_inputs a b tail 1, inputAssignment_zero, inputAssignment_one]
 
+/-- 一对特定状态若在首门相撞，则与 MOD₃ 的区分尾部和输出正确性矛盾。 -/
+theorem modThree_collision_contradiction
+    (program : BooleanProgram (tailCount + 2))
+    (avoidPair : program.LaterGatesAvoidPair)
+    (residue : Fin 3) (outputIndex : Nat)
+    (outputValid : outputIndex < program.instructions.length)
+    (zeroValid : 0 < program.instructions.length)
+    (firstGateLeft : (program.instructions.get ⟨0, zeroValid⟩).left = 0)
+    (firstGateRight : (program.instructions.get ⟨0, zeroValid⟩).right = 1)
+    (assign : (Bool × Bool) → (Fin tailCount → Bool) → (Nat → Bool))
+    (assign_consistent : ∀ a b tail, program.Consistent (assign (a, b) tail))
+    (assign_inputs : ∀ a b tail index,
+      assign (a, b) tail index = inputAssignment a b tail index)
+    (correct : ∀ a b tail,
+      assign (a, b) tail (tailCount + 2 + outputIndex) =
+        modThree residue (pairValues a b tail))
+    (a b c d : Bool) (tail : Fin tailCount → Bool)
+    (sameGate : (program.instructions.get ⟨0, zeroValid⟩).operation.evaluate a b =
+      (program.instructions.get ⟨0, zeroValid⟩).operation.evaluate c d)
+    (different : modThree residue (pairValues a b tail) ≠
+      modThree residue (pairValues c d tail)) : False := by
+  have firstLeft := program.firstOutput_independent_of_tail zeroValid
+    firstGateLeft firstGateRight assign assign_consistent assign_inputs a b tail
+  have firstRight := program.firstOutput_independent_of_tail zeroValid
+    firstGateLeft firstGateRight assign assign_consistent assign_inputs c d tail
+  have firstCollision : assign (a, b) tail (tailCount + 2) =
+      assign (c, d) tail (tailCount + 2) := by
+    rw [firstLeft, firstRight, sameGate]
+  have tailAgreement := inputAssignment_tailAgreement a b c d tail
+  have liftedTailAgreement : TailAgreement (tailCount := tailCount)
+      (assign (a, b) tail) (assign (c, d) tail) := by
+    intro index inRange atLeastTwo
+    rw [assign_inputs a b tail index, assign_inputs c d tail index]
+    exact tailAgreement index inRange atLeastTwo
+  have outputSame := program.output_equal_of_first_collision avoidPair
+    (assign (a, b) tail) (assign (c, d) tail)
+    (assign_consistent a b tail) (assign_consistent c d tail)
+    liftedTailAgreement firstCollision outputValid
+  have firstCorrect := correct a b tail
+  have secondCorrect := correct c d tail
+  rw [outputSame] at firstCorrect
+  rw [firstCorrect] at secondCorrect
+  exact different secondCorrect
+
+/-- 首门独占两个输入且后续不再直接读取它们时，程序不能计算 MOD₃。 -/
+theorem modThree_not_computed_with_isolated_first_gate
+    (program : BooleanProgram (tailCount + 2))
+    (avoidPair : program.LaterGatesAvoidPair)
+    (positive : 0 < tailCount) (residue : Fin 3)
+    (outputIndex : Nat) (outputValid : outputIndex < program.instructions.length)
+    (zeroValid : 0 < program.instructions.length)
+    (firstGateLeft : (program.instructions.get ⟨0, zeroValid⟩).left = 0)
+    (firstGateRight : (program.instructions.get ⟨0, zeroValid⟩).right = 1)
+    (assign : (Bool × Bool) → (Fin tailCount → Bool) → (Nat → Bool))
+    (assign_consistent : ∀ a b tail, program.Consistent (assign (a, b) tail))
+    (assign_inputs : ∀ a b tail index,
+      assign (a, b) tail index = inputAssignment a b tail index)
+    (correct : ∀ a b tail,
+      assign (a, b) tail (tailCount + 2 + outputIndex) =
+        modThree residue (pairValues a b tail)) : False := by
+  let operation := (program.instructions.get ⟨0, zeroValid⟩).operation.evaluate
+  by_cases zeroOne : operation false false = operation false true
+  · obtain ⟨tail, different⟩ := exists_tail_modThree_pair_00_01 positive residue
+    exact program.modThree_collision_contradiction avoidPair residue outputIndex
+      outputValid zeroValid firstGateLeft firstGateRight assign assign_consistent
+      assign_inputs correct false false false true tail zeroOne different
+  · by_cases zeroTwo : operation false false = operation true true
+    · obtain ⟨tail, different⟩ := exists_tail_modThree_pair_00_11 positive residue
+      exact program.modThree_collision_contradiction avoidPair residue outputIndex
+        outputValid zeroValid firstGateLeft firstGateRight assign assign_consistent
+        assign_inputs correct false false true true tail zeroTwo different
+    · have oneTwo : operation false true = operation true true := by
+        cases first : operation false false <;>
+          cases second : operation false true <;>
+          cases third : operation true true
+        all_goals simp only [first, second, third] at zeroOne zeroTwo
+        all_goals simp_all
+      obtain ⟨tail, different⟩ := exists_tail_modThree_pair_01_11 positive residue
+      exact program.modThree_collision_contradiction avoidPair residue outputIndex
+        outputValid zeroValid firstGateLeft firstGateRight assign assign_consistent
+        assign_inputs correct false true true true tail oneTwo different
+
 end BooleanProgram
 
 end DeltaCircuit.BooleanComplexity
