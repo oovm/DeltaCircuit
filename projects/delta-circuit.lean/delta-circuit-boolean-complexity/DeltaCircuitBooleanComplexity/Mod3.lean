@@ -143,4 +143,42 @@ theorem modThree_no_single_bit_factorization {tailCount : Nat}
       obtain ⟨tail, different⟩ := exists_tail_modThree_pair_01_11 positive residue
       exact different (equalOutputs oneTwo)
 
+/-- 固定重量 `w` 后，MOD₃ 剩余类需要平移的量。 -/
+def shiftedResidue (residue : Fin 3) (weight : Nat) : Fin 3 :=
+  ⟨(residue.val + 3 - weight % 3) % 3,
+    Nat.mod_lt _ (by decide : 0 < 3)⟩
+
+/-- 固定两个输入后，MOD₃ 归约为尾部重量的平移剩余类。 -/
+theorem modThree_pairValues_fixed (residue : Fin 3) (a b : Bool)
+    (tail : Fin tailCount → Bool) :
+    modThree residue (pairValues a b tail) =
+      modThree (shiftedResidue residue
+        ((if a then 1 else 0) + (if b then 1 else 0))) tail := by
+  apply decide_eq_decide.mpr
+  simp only [inputWeight_pairValues]
+  let weight := (if a then 1 else 0) + (if b then 1 else 0)
+  let tailWeight := inputWeight tail
+  have weightModBound := Nat.mod_lt weight (by decide : 0 < 3)
+  have residueBound := residue.isLt
+  have weightModIdentity : (weight + tailWeight) % 3 =
+      (weight % 3 + tailWeight % 3) % 3 := by
+    exact Nat.add_mod weight tailWeight 3
+  constructor
+  · intro totalResidue
+    have totalResidue' : (weight + tailWeight) % 3 = residue.val := by
+      simpa [weight, tailWeight, Nat.add_comm] using totalResidue
+    have tailModBound := Nat.mod_lt tailWeight (by decide : 0 < 3)
+    change tailWeight % 3 = (residue.val + 3 - weight % 3) % 3
+    rw [← totalResidue', weightModIdentity]
+    omega
+  · intro tailResidue
+    have tailValue : tailWeight % 3 =
+        (residue.val + 3 - weight % 3) % 3 := tailResidue
+    have totalResidue : (weight + tailWeight) % 3 = residue.val := by
+      rw [weightModIdentity, tailValue]
+      have weightBound := weightModBound
+      have residueBound := residueBound
+      omega
+    simpa [weight, tailWeight, Nat.add_comm] using totalResidue
+
 end DeltaCircuit.BooleanComplexity
