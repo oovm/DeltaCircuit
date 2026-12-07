@@ -3,6 +3,7 @@
 -/
 import DeltaCircuitBooleanComplexity.Basic
 import DeltaCircuitBooleanComplexity.Parity
+import DeltaCircuitBooleanComplexity.Formula
 import DeltaCircuitBooleanComplexity.Mod3GateElimination
 import DeltaCircuitBooleanComplexity.SortingCollision
 import DeltaCircuitBooleanComplexity.ParityAC0
