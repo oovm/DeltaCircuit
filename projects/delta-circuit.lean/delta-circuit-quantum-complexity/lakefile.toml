@@ -1,0 +1,19 @@
+name = "deltaCircuitQuantumComplexity"
+version = "0.1.0"
+defaultTargets = ["DeltaCircuitQuantumComplexity"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.36.0"
+
+[[require]]
+name = "deltaCircuit"
+path = "../delta-circuit"
+
+[[require]]
+name = "deltaCircuitAlgebraicComplexity"
+path = "../delta-circuit-algebraic-complexity"
+
+[[lean_lib]]
+name = "DeltaCircuitQuantumComplexity"
