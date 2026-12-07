@@ -2,6 +2,7 @@
 布尔复杂度方向：`P/poly`、`AC⁰`、`TC⁰`、公式与门消除。
 -/
 import DeltaCircuitBooleanComplexity.Basic
+import DeltaCircuitBooleanComplexity.GateCorrectness
 import DeltaCircuitBooleanComplexity.Parity
 import DeltaCircuitBooleanComplexity.Formula
 import DeltaCircuitBooleanComplexity.LightCone
