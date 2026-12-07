@@ -3,5 +3,6 @@
 -/
 import DeltaCircuitQueryComplexity.Basic
 import DeltaCircuitQueryComplexity.OrQueryLowerBound
+import DeltaCircuitQueryComplexity.ParityQueryLowerBound
 import DeltaCircuitQueryComplexity.GroverBBBV
 import DeltaCircuitQueryComplexity.BakerGillSolovay
