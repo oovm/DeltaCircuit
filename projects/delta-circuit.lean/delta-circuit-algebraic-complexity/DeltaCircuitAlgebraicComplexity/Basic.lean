@@ -12,6 +12,7 @@ import DeltaCircuit.CircuitDAG
 import DeltaCircuit.DualRailCompiler
 import Mathlib.Algebra.Ring.Basic
 import Mathlib.Tactic.Abel
+import Mathlib.Tactic.Ring
 
 namespace DeltaCircuit.AlgebraicComplexity
 
@@ -63,5 +64,19 @@ theorem addGate_transparent (R : Type*) [CommRing R] :
 theorem multiplyGate_not_transparent (R : Type*) [CommRing R] :
     ¬ (multiplyGate R).IsTransparent := by
   simp [multiplyGate, Gate.IsTransparent]
+
+/-- 乘法双线响应的代数恒等式：`(x+dx)(y+dy) - xy` 的展开。 -/
+theorem multiply_perturbation_expansion (R : Type*) [CommRing R]
+    (x y dx dy : R) :
+    (x + dx) * (y + dy) =
+      x * y + (x * dy + y * dx + dx * dy) := by
+  ring
+
+/-- 一阶 Leibniz 部分与二阶混合项可以分离。 -/
+theorem multiply_first_order_and_cross_term (R : Type*) [CommRing R]
+    (x y dx dy : R) :
+    x * dy + y * dx + dx * dy =
+      (x * dy + y * dx) + dx * dy := by
+  abel
 
 end DeltaCircuit.AlgebraicComplexity
