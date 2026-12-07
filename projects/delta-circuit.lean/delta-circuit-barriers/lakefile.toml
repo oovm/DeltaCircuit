@@ -1,0 +1,43 @@
+name = "deltaCircuitBarriers"
+version = "0.1.0"
+defaultTargets = ["DeltaCircuitBarriers"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.36.0"
+
+[[require]]
+name = "deltaCircuit"
+path = "../delta-circuit"
+
+[[require]]
+name = "deltaCircuitBooleanComplexity"
+path = "../delta-circuit-boolean-complexity"
+
+[[require]]
+name = "deltaCircuitAlgebraicComplexity"
+path = "../delta-circuit-algebraic-complexity"
+
+[[require]]
+name = "deltaCircuitQuantumComplexity"
+path = "../delta-circuit-quantum-complexity"
+
+[[require]]
+name = "deltaCircuitQueryComplexity"
+path = "../delta-circuit-query-complexity"
+
+[[require]]
+name = "deltaCircuitSpaceTime"
+path = "../delta-circuit-space-time"
+
+[[require]]
+name = "deltaCircuitInteractive"
+path = "../delta-circuit-interactive"
+
+[[require]]
+name = "deltaCircuitCommunicationComplexity"
+path = "../delta-circuit-communication-complexity"
+
+[[lean_lib]]
+name = "DeltaCircuitBarriers"
