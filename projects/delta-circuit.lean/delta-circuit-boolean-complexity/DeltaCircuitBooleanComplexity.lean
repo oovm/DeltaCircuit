@@ -7,6 +7,7 @@ import DeltaCircuitBooleanComplexity.Parity
 import DeltaCircuitBooleanComplexity.Formula
 import DeltaCircuitBooleanComplexity.LightCone
 import DeltaCircuitBooleanComplexity.Restriction
+import DeltaCircuitBooleanComplexity.DnfParityLowerBound
 import DeltaCircuitBooleanComplexity.Mod3
 import DeltaCircuitBooleanComplexity.BooleanProgram
 import DeltaCircuitBooleanComplexity.Mod3GateElimination
