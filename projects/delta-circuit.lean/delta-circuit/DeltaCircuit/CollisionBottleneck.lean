@@ -1,11 +1,12 @@
 /-
 # 撞车瓶颈
 
-DeltaCircuit 的核心引理：如果一条割集是透明的，并且割集上的扰动全为零，
-那么割集之外（特别是输出端）的扰动也全为零。
+DeltaCircuit 的核心引理：如果一个区域只含透明门，并且区域边界上的扰动全为零，
+那么区域内所有门输出的扰动也保持为零。
 
-透明门的扰动响应不读取原值，因此割集上的零扰动无法被“重新制造”出来；
-混合门是唯一能读取原值、把零扰动重新放大成非零扰动的来源。
+证明直接使用拓扑序：第 `i` 个门的源线要么是原始输入，要么来自更早的门。
+若所有源扰动均为零，透明门的 `deltaEvaluate_zero` 就给出零输出。
+混合门不受此结论约束，因为它们可以读取原值并重新产生非零扰动。
 -/
 import DeltaCircuit.CircuitDAG
 
@@ -32,12 +33,121 @@ theorem deltaEvaluate_additive (gate : TransparentGate Value Delta specification
 
 end TransparentGate
 
-/-- 撞车瓶颈原理：透明割集上的零扰动不会在输出端复活。 -/
-def BottleneckPrinciple (circuit : Circuit Value Delta specification)
-    (cut : Finset Nat) : Prop :=
-  ∀ assignment : Nat → DualRail Value Delta,
-    circuit.DualConsistent assignment →
-    DeltaZeroOn specification (fun j => (assignment j).delta) cut →
-    ∀ j ∈ circuit.outputs, (assignment j).delta = specification.zeroDelta
+namespace Circuit
+
+variable {Value Delta : Type*} {specification : GateSpecification Value Delta}
+
+/-- 第 `i` 个门的输出线编号。 -/
+def outputWire (circuit : Circuit Value Delta specification) (i : Nat) : Nat :=
+  circuit.inputs + i
+
+/-- 截至第 `bound` 个门（不含）的所有输出线。 -/
+def prefixWires (circuit : Circuit Value Delta specification) (bound : Nat) : Set Nat :=
+  {wire | ∃ i, i < bound ∧ wire = circuit.outputWire i}
+
+/--
+透明屏障：`guarded` 是一组门索引，要求其中每个门透明。
+`boundary` 是一组已经保证零扰动的线；`closed` 要求每个受保护门的源线
+要么在 `boundary` 中，要么是更早的受保护门输出。
+-/
+structure TransparentBarrier (circuit : Circuit Value Delta specification) where
+  guarded : Finset Nat
+  boundary : Finset Nat
+  guarded_valid : ∀ i, i ∈ guarded → i < circuit.nodes.length
+  transparent : ∀ i, (membership : i ∈ guarded) →
+    (circuit.nodes.get ⟨i, guarded_valid i membership⟩).IsTransparent
+  sources_closed : ∀ i, (membership : i ∈ guarded) →
+    ∀ source ∈ (circuit.nodes.get ⟨i, guarded_valid i membership⟩).sources,
+      source ∈ boundary ∨ ∃ j ∈ guarded, j < i ∧ source = circuit.outputWire j
+
+/-- 若门的所有源线扰动为零且门透明，则输出扰动为零。 -/
+theorem deltaEvaluate_eq_zero_of_sources_zero
+    (circuit : Circuit Value Delta specification)
+    (assignment : Nat → DualRail Value Delta)
+    (consistent : circuit.DualConsistent assignment)
+    (i : Fin circuit.nodes.length)
+    (transparent : (circuit.nodes.get i).IsTransparent)
+    (sourcesZero : ∀ source ∈ (circuit.nodes.get i).sources,
+      (assignment source).delta = specification.zeroDelta) :
+    (assignment (circuit.outputWire i.val)).delta = specification.zeroDelta := by
+  cases nodeCase : circuit.nodes.get i with
+  | mk gate sources sourcesLength =>
+      cases gate with
+      | transparent arity transparentGate =>
+          have consistency := consistent i
+          rw [nodeCase] at consistency
+          have valueEquality :
+              assignment (circuit.inputs + i.val) =
+                { value := (Node.mk (Gate.transparent arity transparentGate) sources
+                    sourcesLength).evaluate fun j => (assignment j).value
+                  delta := (Node.mk (Gate.transparent arity transparentGate) sources
+                    sourcesLength).deltaEvaluate
+                      (fun j => (assignment j).value) (fun j => (assignment j).delta) } := by
+            simpa only [outputWire] using consistency
+          have deltaEquality := congrArg DualRail.delta valueEquality
+          simp only [outputWire]
+          rw [deltaEquality]
+          have zeroForGate : ∀ k : Fin arity,
+              (assignment (sources.get (Fin.cast sourcesLength.symm k))).delta =
+                specification.zeroDelta := by
+            intro k
+            apply sourcesZero
+            rw [nodeCase]
+            exact List.get_mem _ _
+          exact transparentGate.deltaEvaluate_of_zero _ zeroForGate
+      | mixing arity mixingGate =>
+          have nodeTransparent :
+              (Node.mk (Gate.mixing arity mixingGate) sources sourcesLength).IsTransparent := by
+            rw [← nodeCase]
+            exact transparent
+          simp [Node.IsTransparent, Gate.IsTransparent] at nodeTransparent
+
+/--
+透明屏障传播定理：边界零扰动时，所有受保护门输出零扰动。
+对门索引做强归纳；闭合条件保证每个内部源线来自更小的受保护索引。
+-/
+theorem TransparentBarrier.guarded_delta_zero
+    (circuit : Circuit Value Delta specification)
+    (barrier : circuit.TransparentBarrier)
+    (assignment : Nat → DualRail Value Delta)
+    (consistent : circuit.DualConsistent assignment)
+    (boundaryZero : DeltaZeroOn specification (fun j => (assignment j).delta) barrier.boundary) :
+    ∀ i ∈ barrier.guarded,
+      (assignment (circuit.outputWire i)).delta = specification.zeroDelta := by
+  intro i
+  induction i using Nat.strong_induction_on with
+  | ind i inductionHypothesis =>
+      intro guardedMembership
+      have valid := barrier.guarded_valid i guardedMembership
+      let index : Fin circuit.nodes.length := ⟨i, valid⟩
+      have transparent := barrier.transparent i guardedMembership
+      apply circuit.deltaEvaluate_eq_zero_of_sources_zero assignment consistent index transparent
+      intro source sourceMember
+      rcases barrier.sources_closed i guardedMembership source sourceMember with
+        inBoundary | ⟨j, jGuarded, jLess, sourceEquality⟩
+      · exact boundaryZero source inBoundary
+      · rw [sourceEquality]
+        exact inductionHypothesis j jLess jGuarded
+
+/-- 撞车瓶颈原理：若所有输出线位于边界或受保护区域，则输出扰动为零。 -/
+theorem TransparentBarrier.outputs_delta_zero
+    (circuit : Circuit Value Delta specification)
+    (barrier : circuit.TransparentBarrier)
+    (assignment : Nat → DualRail Value Delta)
+    (consistent : circuit.DualConsistent assignment)
+    (boundaryZero : DeltaZeroOn specification (fun j => (assignment j).delta) barrier.boundary)
+    (outputsCovered : ∀ output ∈ circuit.outputs,
+      output ∈ barrier.boundary ∨
+        ∃ i ∈ barrier.guarded, output = circuit.outputWire i) :
+    ∀ output ∈ circuit.outputs,
+      (assignment output).delta = specification.zeroDelta := by
+  intro output outputMember
+  rcases outputsCovered output outputMember with
+    inBoundary | ⟨i, iGuarded, outputEquality⟩
+  · exact boundaryZero output inBoundary
+  · rw [outputEquality]
+    exact barrier.guarded_delta_zero circuit assignment consistent boundaryZero i iGuarded
+
+end Circuit
 
 end DeltaCircuit
