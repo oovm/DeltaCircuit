@@ -90,4 +90,35 @@ theorem xorGate_transparent : xorGate.IsTransparent := by
 theorem andGate_not_transparent : ¬ andGate.IsTransparent := by
   simp [andGate, Gate.IsTransparent]
 
+/-- 二元布尔门的经典基。`false`/`true` 常数由输入与 NOT/AND 可得。 -/
+inductive BinaryBooleanOperation where
+  | and
+  | or
+  | xor
+  | nand
+  | nor
+  | implication
+  | reverseImplication
+  | equivalence
+  | left
+  | right
+  deriving DecidableEq, Repr
+
+namespace BinaryBooleanOperation
+
+/-- 二元布尔门的真值表。 -/
+def evaluate : BinaryBooleanOperation → Bool → Bool → Bool
+  | .and, a, b => a && b
+  | .or, a, b => a || b
+  | .xor, a, b => a != b
+  | .nand, a, b => !(a && b)
+  | .nor, a, b => !(a || b)
+  | .implication, a, b => !a || b
+  | .reverseImplication, a, b => a || !b
+  | .equivalence, a, b => a == b
+  | .left, a, _ => a
+  | .right, _, b => b
+
+end BinaryBooleanOperation
+
 end DeltaCircuit.BooleanComplexity
