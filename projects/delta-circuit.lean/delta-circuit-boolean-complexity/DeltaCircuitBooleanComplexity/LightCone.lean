@@ -118,6 +118,16 @@ theorem parity_output_depth_bound {depth width : Nat}
   rw [coneAll] at cardinality
   simpa [Finset.card_fin] using cardinality
 
+/-- 当 `n > 2^d` 时，深度 `d` 的二输入分层电路没有输出能计算 PARITY。 -/
+theorem parity_not_computed_when_pow_depth_lt_inputCount
+    {depth width inputCount : Nat}
+    (circuit : LayeredCircuit inputCount depth width)
+    (tooManyInputs : 2 ^ depth < inputCount) (output : Fin width) :
+    ¬ ∀ values, circuit.evaluate values output = parity inputCount values := by
+  intro computes
+  have bound := circuit.parity_output_depth_bound output computes
+  omega
+
 end LayeredCircuit
 
 end DeltaCircuit.BooleanComplexity
