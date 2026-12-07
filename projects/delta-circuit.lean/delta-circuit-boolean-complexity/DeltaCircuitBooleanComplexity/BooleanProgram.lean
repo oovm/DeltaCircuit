@@ -171,6 +171,28 @@ theorem output_equal_of_first_collision
     leftAssignment rightAssignment leftConsistent rightConsistent tailAgreement firstCollision
     ⟨outputIndex, outputValid⟩
 
+/-- 首门读取 `0, 1` 时，其输出只由前两位决定，与尾部无关。 -/
+theorem firstOutput_independent_of_tail
+    (program : BooleanProgram (tailCount + 2))
+    (zeroValid : 0 < program.instructions.length)
+    (firstGateLeft : (program.instructions.get ⟨0, zeroValid⟩).left = 0)
+    (firstGateRight : (program.instructions.get ⟨0, zeroValid⟩).right = 1)
+    (assign : (Bool × Bool) → (Fin tailCount → Bool) → (Nat → Bool))
+    (assign_consistent : ∀ a b tail, program.Consistent (assign (a, b) tail))
+    (assign_inputs : ∀ a b tail index,
+      assign (a, b) tail index = inputAssignment a b tail index)
+    (a b : Bool) (tail : Fin tailCount → Bool) :
+    assign (a, b) tail (tailCount + 2) =
+      (program.instructions.get ⟨0, zeroValid⟩).operation.evaluate a b := by
+  have consistency := assign_consistent a b tail ⟨0, zeroValid⟩
+  have firstEquation : assign (a, b) tail (tailCount + 2) =
+      (program.instructions.get ⟨0, zeroValid⟩).evaluate (assign (a, b) tail) := by
+    simpa using consistency
+  rw [firstEquation]
+  unfold BinaryInstruction.evaluate
+  rw [firstGateLeft, firstGateRight, assign_inputs a b tail 0,
+    assign_inputs a b tail 1, inputAssignment_zero, inputAssignment_one]
+
 end BooleanProgram
 
 end DeltaCircuit.BooleanComplexity
