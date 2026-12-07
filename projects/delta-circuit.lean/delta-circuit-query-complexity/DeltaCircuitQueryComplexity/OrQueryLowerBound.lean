@@ -35,7 +35,7 @@ def singleTrue {inputCount : Nat} (index : Fin inputCount) : Fin inputCount → 
   simp [singleTrue, flipInput, allFalse, different]
 
 /-- 沿一条查询轨迹已经得到的答案序列。 -/
-def QueryHistory (inputCount : Nat) := List (Fin inputCount × Bool)
+abbrev QueryHistory (inputCount : Nat) := List (Fin inputCount × Bool)
 
 /-- 确定性查询策略：查询位置、停止条件与最终答案都只依赖历史。 -/
 structure QueryStrategy (inputCount : Nat) where
@@ -49,7 +49,8 @@ variable {inputCount : Nat}
 
 /-- 输入在某段历史上的答案是否与实际查询一致。 -/
 def HistoryConsistent (strategy : QueryStrategy inputCount)
-    (values : Fin inputCount → Bool) : QueryHistory inputCount → Prop
+    (values : Fin inputCount → Bool) (history : QueryHistory inputCount) : Prop :=
+  match history with
   | [] => True
   | (position, response) :: rest =>
       response = values position ∧ HistoryConsistent strategy values rest
@@ -157,6 +158,68 @@ theorem historyAfter_eq_of_history_consistent
             values (strategy.query (strategy.historyAfter values steps)) :=
         otherCurrentCorrect.symm
       rw [answerEquality]
+
+/-- 历史长度等于执行步数。 -/
+theorem historyAfter_length (strategy : QueryStrategy inputCount)
+    (values : Fin inputCount → Bool) (steps : Nat) :
+    (strategy.historyAfter values steps).length = steps := by
+  induction steps with
+  | zero => rfl
+  | succ steps inductionHypothesis =>
+      change ((strategy.query (strategy.historyAfter values steps),
+        values (strategy.query (strategy.historyAfter values steps))) ::
+          strategy.historyAfter values steps).length = steps + 1
+      simp only [List.length_cons]
+      rw [inductionHypothesis]
+
+/-- 实际执行历史总是与输入一致。 -/
+theorem historyAfter_consistent (strategy : QueryStrategy inputCount)
+    (values : Fin inputCount → Bool) (steps : Nat) :
+    strategy.HistoryConsistent values (strategy.historyAfter values steps) := by
+  induction steps with
+  | zero => exact True.intro
+  | succ steps inductionHypothesis =>
+      exact ⟨rfl, inductionHypothesis⟩
+
+/-- n 位 OR。 -/
+def orFunction (values : Fin inputCount → Bool) : Bool :=
+  decide (∃ index, values index = true)
+
+@[simp] theorem orFunction_allFalse (inputCount : Nat) :
+    orFunction (allFalse inputCount) = false := by
+  simp [orFunction, allFalse]
+
+@[simp] theorem orFunction_singleTrue (index : Fin inputCount) :
+    orFunction (singleTrue index) = true := by
+  simp [orFunction]
+  exact ⟨index, singleTrue_same index⟩
+
+/-- 少于 `n` 次确定性查询不能正确计算 OR。 -/
+theorem or_requires_at_least_inputCount_queries
+    (strategy : QueryStrategy inputCount) {steps : Nat}
+    (short : steps < inputCount)
+    (correct : ∀ values,
+      strategy.answer (strategy.historyAfter values steps) = orFunction values) :
+    False := by
+  have lengthShort : (strategy.historyAfter (allFalse inputCount) steps).length <
+      inputCount := by
+    rw [strategy.historyAfter_length]
+    exact short
+  obtain ⟨index, notQueried⟩ := exists_not_queried_of_length_lt_inputCount
+    (strategy.historyAfter (allFalse inputCount) steps) lengthShort
+  have allFalseConsistent := strategy.historyAfter_consistent (allFalse inputCount) steps
+  have singleTrueConsistent := historyConsistent_singleTrue_of_not_queried
+    strategy index (strategy.historyAfter (allFalse inputCount) steps)
+    allFalseConsistent notQueried
+  have historyEquality := strategy.historyAfter_eq_of_history_consistent
+    (allFalse inputCount) (singleTrue index) steps
+    allFalseConsistent singleTrueConsistent
+  have falseAnswer := correct (allFalse inputCount)
+  have trueAnswer := correct (singleTrue index)
+  rw [historyEquality] at trueAnswer
+  simp only [orFunction_allFalse, orFunction_singleTrue] at falseAnswer trueAnswer
+  rw [falseAnswer] at trueAnswer
+  exact Bool.false_ne_true trueAnswer
 
 end QueryStrategy
 
