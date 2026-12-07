@@ -107,6 +107,70 @@ theorem all_gate_outputs_equal_of_first_collision
   intro i
   exact propagation i.val i.isLt
 
+/-- 由前两位 `a,b` 与尾部函数构造完整输入线赋值。 -/
+def inputAssignment (a b : Bool) (tail : Fin tailCount → Bool) : Nat → Bool :=
+  fun index =>
+    if zero : index = 0 then a
+    else if one : index = 1 then b
+    else if h : index < tailCount + 2 then
+      tail ⟨index - 2, by omega⟩
+    else false
+
+@[simp] theorem inputAssignment_zero (a b : Bool) (tail : Fin tailCount → Bool) :
+    inputAssignment a b tail 0 = a := by simp [inputAssignment]
+
+@[simp] theorem inputAssignment_one (a b : Bool) (tail : Fin tailCount → Bool) :
+    inputAssignment a b tail 1 = b := by simp [inputAssignment]
+
+theorem inputAssignment_pairValues (a b : Bool) (tail : Fin tailCount → Bool)
+    (index : Fin (tailCount + 2)) :
+    inputAssignment a b tail index.val = pairValues a b tail index := by
+  unfold inputAssignment pairValues
+  split_ifs with zero one inRange
+  · have indexZero : index = 0 := Fin.ext zero
+    subst indexZero
+    rfl
+  · have indexOne : index.val = 1 := by omega
+    have : index = 1 := Fin.ext indexOne
+    subst this
+    rfl
+  · have indexValue : index.val = (index.val - 2) + 2 := by omega
+    let tailIndex : Fin tailCount := ⟨index.val - 2, by omega⟩
+    have indexEquality : index = tailIndex.succ.succ := by
+      apply Fin.ext
+      exact indexValue
+    have pairTailValue : pairValues a b tail index = tail tailIndex := by
+      change Fin.cases a (Fin.cases b tail) index = tail tailIndex
+      simp only [indexEquality]
+      rfl
+    exact pairTailValue.symm
+  · omega
+
+theorem inputAssignment_tailAgreement (a b c d : Bool)
+    (tail : Fin tailCount → Bool) :
+    TailAgreement (tailCount := tailCount)
+      (inputAssignment a b tail) (inputAssignment c d tail) := by
+  intro index atLeastTwo inRange
+  have notZero : index ≠ 0 := by omega
+  have notOne : index ≠ 1 := by omega
+  simp [inputAssignment, notZero, notOne, inRange]
+
+/-- 若程序所有输出线都在末尾门，则首门碰撞使最终输出相同。 -/
+theorem output_equal_of_first_collision
+    (program : BooleanProgram (tailCount + 2))
+    (avoidPair : program.LaterGatesAvoidPair)
+    (leftAssignment rightAssignment : Nat → Bool)
+    (leftConsistent : program.Consistent leftAssignment)
+    (rightConsistent : program.Consistent rightAssignment)
+    (tailAgreement : TailAgreement (tailCount := tailCount) leftAssignment rightAssignment)
+    (firstCollision : leftAssignment (tailCount + 2) = rightAssignment (tailCount + 2))
+    {outputIndex : Nat} (outputValid : outputIndex < program.instructions.length) :
+    leftAssignment (tailCount + 2 + outputIndex) =
+      rightAssignment (tailCount + 2 + outputIndex) :=
+  program.all_gate_outputs_equal_of_first_collision avoidPair
+    leftAssignment rightAssignment leftConsistent rightConsistent tailAgreement firstCollision
+    ⟨outputIndex, outputValid⟩
+
 end BooleanProgram
 
 end DeltaCircuit.BooleanComplexity
