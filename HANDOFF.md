@@ -17,10 +17,10 @@ lake build DeltaCircuitBooleanComplexity
 ## 最新提交
 
 ```
-dabfb6a Prove parity certificate length lower bound
-3ffdf31 Prove exponential CNF lower bound for parity
-a6ba139 Prove MOD three first gate input has fanout at least two
-cc402b7 Prove exponential DNF lower bound for parity
+d935413 Prove normalization of general programs to fully paid programs
+3268b71 Generalize program outputs to literals and add wire substitution tools
+6a97d7b Prove unpaid gates are literals and restriction cost equality
+cab7f34 Add restriction semantics for MOD three gate elimination
 ```
 
 工作区仅剩与本次工作无关的 `projects/kirchhoff/*` 删除（历史遗留，**不要提交**）。各包构建只有 Mathlib module 系统警告，无 `sorry`。
@@ -46,19 +46,21 @@ cc402b7 Prove exponential DNF lower bound for parity
 | `ParityCertificate.lean` | `parity_certificate_length_lower_bound`（证书长度 ≥ n） |
 | `Mod3.lean` | 三态碰撞、`modThree_no_single_bit_factorization`、`modThree_pairValues_fixed`、`shiftedResidue` |
 | `BooleanProgram.lean` | 直线程序语义、扇出 `fanout`、`all_gate_outputs_equal_of_first_collision`、`modThree_not_computed_with_isolated_first_gate`、`first_gate_input_fanout_at_least_two` |
-| `Mod3Restriction.lean` | 带极性字面量的通用直线程序、`paid` 计费、输入限制的语义（`evaluate_restrictAssignment`、`consistent_restrictAt`、`computes_restrictAt`）与代价不增（`cost_restrictAt_le`） |
+| `Mod3Restriction.lean` | 带极性字面量的通用直线程序：`paid` 计费、输入限制（`computes_restrictAt`、`cost_restrictAt_eq`）、线替换 `substituteWire`、免费门即字面量（`exists_literal_of_unpaid`）、`eliminateGate`、归一化 `normalize`（任意程序→全计费程序，代价不增、语义不变） |
 | `GateCorrectness.lean` | NOT/XOR/AND 扰动与真实翻转一致 |
 
 其他包已有：Query（OR/PARITY 查询 `n` 下界）、Communication（`OneWayEquality.messageCount_lower_bound`）、SpaceTime（流式 equality `width_lower_bound`）、Algebraic（`multiply_perturbation_expansion`）。
 
 ## 待办（按优先级）
 
-1. **MOD₃ 完整 `2n−3` 门消除归纳** —— `Mod3GateElimination.lean` 目前只是注释桩。
-   - 已完成：`Mod3Restriction.lean` 的带极性字面量程序与 `paid` 计费；固定一个输入为 `false` 后仍是同一 MOD₃ 判定（`computes_restrictAt`），代价不增（`cost_restrictAt_le`）。
-   - 剩余步骤：(a) 受限程序代价下降恰为读取被固定输入的计费门数；(b) 归一化：自由门（单输入/常量）输出必为某个字面量，可内联，得到全 `paid` 程序且代价不增；(c) 首门触发引理：首门读两个不同输入，若两者扇出都为 1 则整个电路只经首门一个比特依赖它们，与三态碰撞矛盾；(d) 对归一化程序归纳，每步删去至少两门。
-   - 计划：对输入数 `n` 归纳；选扇出 `d ≥ 2` 的变量固定为 `false`（不改变重量，余数不平移），删掉读取它的 `d` 个计费门，得 `g − d ≥ 2(n−1) − 3`，故 `g ≥ 2n − 3`；基例 `n = 2` 需要一门：三种剩余类的函数分别是 NOR、XOR、AND，都不是字面量。
-   - 卡点：若所有变量扇出 ≤ 1，删门只减 1，归纳只给 `2n−4`。归一化后首门必读两个不同输入，用“首门隔离 + 三态碰撞”排除（`first_gate_input_fanout_at_least_two` 已做首门读 `0,1` 的特例），因此触发引理是补齐 `2n−3` 的关键。**先核对蓝图中该定理的精确陈述再动手。**
-   - 注意：`2n−3` 对 PARITY 在完整二元基下**不成立**（XOR 树只需 `n−1` 门），该界只针对 MOD₃ / 奇数模；不要误把 PARITY 同名定理写出来。文献中 Schnorr 的 `Q_{2,3}` 类给出 `2n−3`，而 Golovnev 等人的综述只写 `2n−4`（基例取 0 的弱化版本），两版都能由同一归纳得到。
+1. **MOD₃ 完整 `2n−3` 门消除归纳** —— `Mod3GateElimination.lean` 仍是注释桩。
+   - 已完成构件（`Mod3Restriction.lean`）：`normalize`（任意程序→全计费程序，代价不增、`Computes` 不变；`Computes` 输出已改为 `Literal`）、`cost_restrictAt_eq`（限制后代价 = 原代价 − `paidReadCount`）、`exists_literal_of_unpaid`（免费门输出恒为字面量且只引用自身输入线）、`substituteWire`/`eliminateGate` 全套语义。
+   - 剩余块 C（首门触发引理）：
+     * `stateAt a b first second`：在 `a, b` 取三态、其余取假；三态重量 0/1/2 ⇒ `modThree` 两两不同（重量互异模 3，无需选尾部，比 `Mod3.lean` 尾部版本直接）；
+     * `wires_agree_of_isolated_first_pair`：首门之外不读 `0,1` 时两组一致赋值在编号 ≥ 2 的线上一致（强归纳 + `GeneralInstruction.evaluate_congr`）；
+     * 扇出桥（唯一未写硬点）：需"过滤长度 ≥ 2"从两个不同位置元素推出——先证 `length_filter_ge_two (list) (predicate) (first second : Fin list.length) (first.val < second.val) …`，或把扇出改走 `Finset` 再桥接。
+   - 剩余块 D（主归纳）：对 `n` 强归纳；`n ≤ 1` 平凡；`n = 2` 用"零计费程序输出为字面量"（`normalize` 后无指令 ⇒ 输出引用单根输入线，与 MOD₃ 依赖两个输入矛盾）；`n ≥ 3` 先 `normalize`，首门读 `0,1`（全计费且无门线可引），块 C 得 `paidReadCount 0 ≥ 2 ∨ paidReadCount 1 ≥ 2`，对该输入 `restrictAt … false`，`cost_restrictAt_eq` + `computes_restrictAt` + IH 链出 `2n − 3`。
+   - 注意：`2n−3` 对 PARITY 在完整二元基下**不成立**（XOR 树只需 `n−1` 门），该界只针对 MOD₃ / 奇数模。文献：Schnorr `Q_{2,3}` 类 `2n−3`；Golovnev 等综述写 `2n−4` 是基例取 0 的弱化版，同一归纳可得。
 2. AC⁰ 随机限制 / Switching Lemma（`ParityAC0.lean` 仍是桩）。
 3. `SortingCollision.lean` 仍是桩（实际比较树下界已在 `SortingLowerBound.lean`）。
 
@@ -71,3 +73,8 @@ cc402b7 Prove exponential DNF lower bound for parity
 - `unfold ... at h ⊢` 在目标已被 `intro` 展开后会失败，只展开所需假设。
 - 本环境支持 `push Not at h`（新的 `push_neg` 写法）。
 - 证明里 `List.mem_toFinset` / `List.mem_map` 需显式给出构造，不要对并集目标用匿名构造子。
+- 本版本无 `List.get_append`/`List.get_append_left`；take/drop/map 拼接的 `.get` 手术直接 `grind` 可解。
+- 把长度等式 `rw` 进类型含 `Fin <该长度>` 的假设会报 motive not type correct；改为提供长度不等式让 `omega` 直接推。
+- 按结构体模式匹配的 def（如 `substituteWire`）要把被匹配参数放第一位，否则 `simp only [def]` 不归约。
+- `refine ⟨by tac, by tac⟩` 逗号解析失败；用 `refine ⟨?_, ?_⟩` 加项目符号。
+- 定理陈述里误用 Unicode 减号 `−` 会报 expected token；一律用 ASCII `-`。
