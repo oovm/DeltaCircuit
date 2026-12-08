@@ -181,7 +181,7 @@ theorem coveringTermIndex_injective (dnf : Dnf (inputCount + 1))
     leftHolds rightHolds
 
 /-- 正确计算 PARITY 的 DNF 至少有 `2^n` 个项（输入总数为 `n+1`）。 -/
-theorem length_lower_bound (dnf : Dnf (inputCount + 1))
+theorem dnf_length_lower_bound (dnf : Dnf (inputCount + 1))
     (correct : dnf.ComputesParity) : 2 ^ inputCount ≤ dnf.length := by
   have injective := coveringTermIndex_injective dnf correct
   have indexBound (tail : Fin inputCount → Bool) :
