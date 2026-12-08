@@ -490,6 +490,30 @@ theorem evaluate_congr_zero {literal : Literal} {left right : Nat → Bool}
       subst indexZero
       simp [Literal.evaluate, zeroEqual]
 
+/-- 取反不改变引用集合。 -/
+theorem references_negate (literal : Literal) :
+    literal.negate.references = literal.references := by
+  cases literal <;> simp [Literal.negate, Literal.references]
+
+/-- 替换后的引用来自原字面量的非零线，或来自替代字面量。 -/
+theorem references_substitute {literal base : Literal} {index : Nat}
+    (member : index ∈ (literal.substitute base).references) :
+    (index ∈ literal.references ∧ index ≠ 0) ∨ index ∈ base.references := by
+  cases literal with
+  | constant value => simp [Literal.substitute, Literal.references] at member
+  | wire wireIndex negated =>
+      by_cases zero : wireIndex = 0
+      · subst zero
+        cases negated
+        · have reduced : (Literal.wire 0 false).substitute base = base := rfl
+          rw [reduced] at member
+          exact Or.inr member
+        · have reduced : (Literal.wire 0 true).substitute base = base.negate := rfl
+          rw [reduced, Literal.references_negate] at member
+          exact Or.inr member
+      · simp [Literal.substitute, zero, Literal.references] at member ⊢
+        exact Or.inl ⟨by simpa using member, by omega⟩
+
 /-- 任意一元布尔函数都等于某个只引用第 0 根线的字面量。 -/
 theorem exists_literal_of_unary (f : Bool → Bool) :
     ∃ template : Literal, (∀ index ∈ template.references, index = 0) ∧
@@ -520,11 +544,6 @@ def substituteWire (literal : Literal) (position : Nat) (replacement : Literal) 
       if index = position then if negated then replacement.negate else replacement
       else if index < position then .wire index negated
       else .wire (index - 1) negated
-
-/-- 取反不改变引用集合。 -/
-theorem references_negate (literal : Literal) :
-    literal.negate.references = literal.references := by
-  cases literal <;> simp [Literal.negate, Literal.references]
 
 /-- 线替换后的引用来自原引用（按位置分段）或来自替代字面量。 -/
 theorem mem_references_substituteWire {literal : Literal} {position : Nat} {replacement : Literal}
@@ -641,50 +660,63 @@ end Literal
 
 namespace GeneralInstruction
 
-/-- 免费指令的输出恒等于某个字面量：一元布尔函数都是字面量。 -/
+/-- 免费指令的输出恒等于某个字面量，且该字面量只引用指令自身的输入线。 -/
 theorem exists_literal_of_unpaid (instruction : GeneralInstruction)
     (unpaid : instruction.paid = false) :
-    ∃ literal : Literal, ∀ assignment,
-      instruction.evaluate assignment = literal.evaluate assignment := by
+    ∃ literal : Literal, (∀ index ∈ literal.references, index ∈ instruction.references) ∧
+      ∀ assignment, instruction.evaluate assignment = literal.evaluate assignment := by
   obtain ⟨operation, left, right⟩ := instruction
   cases left with
   | constant constantLeft =>
       cases right with
       | constant constantRight =>
           exact ⟨.constant (operation.evaluate constantLeft constantRight),
+            by simp [GeneralInstruction.references, Literal.references],
             by intro assignment; rfl⟩
       | wire index negated =>
           obtain ⟨template, templateReferences, templateCorrect⟩ :=
             Literal.exists_literal_of_unary (fun value =>
               operation.evaluate constantLeft (if negated then !value else value))
-          refine ⟨template.substitute (.wire index false), ?_⟩
-          intro assignment
-          show operation.evaluate constantLeft
-            (Literal.evaluate (.wire index negated) assignment) = _
-          have substituteValue :
-              (template.substitute (.wire index false)).evaluate assignment =
-                template.evaluate (fun _ => assignment index) := by
-            rw [Literal.evaluate_substitute]
-            exact Literal.evaluate_congr_zero (by simp [Literal.evaluate]) templateReferences
-          rw [substituteValue, ← templateCorrect]
-          simp [Literal.evaluate]
+          refine ⟨template.substitute (.wire index false), ?_, ?_⟩
+          · intro source member
+            rcases Literal.references_substitute member with ⟨oldMember, nonzero⟩ | wireMember
+            · have zeroValue : source = 0 := templateReferences source oldMember
+              omega
+            · simp [GeneralInstruction.references, Literal.references] at wireMember ⊢
+              exact wireMember
+          · intro assignment
+            show operation.evaluate constantLeft
+              (Literal.evaluate (.wire index negated) assignment) = _
+            have substituteValue :
+                (template.substitute (.wire index false)).evaluate assignment =
+                  template.evaluate (fun _ => assignment index) := by
+              rw [Literal.evaluate_substitute]
+              exact Literal.evaluate_congr_zero (by simp [Literal.evaluate]) templateReferences
+            rw [substituteValue, ← templateCorrect]
+            simp [Literal.evaluate]
   | wire index leftNegated =>
       cases right with
       | constant constantRight =>
           obtain ⟨template, templateReferences, templateCorrect⟩ :=
             Literal.exists_literal_of_unary (fun value =>
               operation.evaluate (if leftNegated then !value else value) constantRight)
-          refine ⟨template.substitute (.wire index false), ?_⟩
-          intro assignment
-          show operation.evaluate (Literal.evaluate (.wire index leftNegated) assignment)
-            constantRight = _
-          have substituteValue :
-              (template.substitute (.wire index false)).evaluate assignment =
-                template.evaluate (fun _ => assignment index) := by
-            rw [Literal.evaluate_substitute]
-            exact Literal.evaluate_congr_zero (by simp [Literal.evaluate]) templateReferences
-          rw [substituteValue, ← templateCorrect]
-          simp [Literal.evaluate]
+          refine ⟨template.substitute (.wire index false), ?_, ?_⟩
+          · intro source member
+            rcases Literal.references_substitute member with ⟨oldMember, nonzero⟩ | wireMember
+            · have zeroValue : source = 0 := templateReferences source oldMember
+              omega
+            · simp [GeneralInstruction.references, Literal.references] at wireMember ⊢
+              exact wireMember
+          · intro assignment
+            show operation.evaluate (Literal.evaluate (.wire index leftNegated) assignment)
+              constantRight = _
+            have substituteValue :
+                (template.substitute (.wire index false)).evaluate assignment =
+                  template.evaluate (fun _ => assignment index) := by
+              rw [Literal.evaluate_substitute]
+              exact Literal.evaluate_congr_zero (by simp [Literal.evaluate]) templateReferences
+            rw [substituteValue, ← templateCorrect]
+            simp [Literal.evaluate]
       | wire rightIndex rightNegated =>
           have sameIndex : index = rightIndex := by
             simp [GeneralInstruction.paid, decide_eq_true_eq] at unpaid
@@ -694,17 +726,23 @@ theorem exists_literal_of_unpaid (instruction : GeneralInstruction)
             Literal.exists_literal_of_unary (fun value =>
               operation.evaluate (if leftNegated then !value else value)
                 (if rightNegated then !value else value))
-          refine ⟨template.substitute (.wire index false), ?_⟩
-          intro assignment
-          show operation.evaluate (Literal.evaluate (.wire index leftNegated) assignment)
-            (Literal.evaluate (.wire index rightNegated) assignment) = _
-          have substituteValue :
-              (template.substitute (.wire index false)).evaluate assignment =
-                template.evaluate (fun _ => assignment index) := by
-            rw [Literal.evaluate_substitute]
-            exact Literal.evaluate_congr_zero (by simp [Literal.evaluate]) templateReferences
-          rw [substituteValue, ← templateCorrect]
-          simp [Literal.evaluate]
+          refine ⟨template.substitute (.wire index false), ?_, ?_⟩
+          · intro source member
+            rcases Literal.references_substitute member with ⟨oldMember, nonzero⟩ | wireMember
+            · have zeroValue : source = 0 := templateReferences source oldMember
+              omega
+            · simp [GeneralInstruction.references, Literal.references] at wireMember ⊢
+              exact wireMember
+          · intro assignment
+            show operation.evaluate (Literal.evaluate (.wire index leftNegated) assignment)
+              (Literal.evaluate (.wire index rightNegated) assignment) = _
+            have substituteValue :
+                (template.substitute (.wire index false)).evaluate assignment =
+                  template.evaluate (fun _ => assignment index) := by
+              rw [Literal.evaluate_substitute]
+              exact Literal.evaluate_congr_zero (by simp [Literal.evaluate]) templateReferences
+            rw [substituteValue, ← templateCorrect]
+            simp [Literal.evaluate]
 
 /-- 计费且未读取被固定位置的指令，限制后仍计费。 -/
 theorem paid_restrictAt_of_references_excluding (instruction : GeneralInstruction)
@@ -941,6 +979,324 @@ theorem cost_restrictAt_eq (program : GeneralProgram (inputCount + 1))
   simp only [decide_not]
   exact length_filter_and_not program.instructions (fun instruction => instruction.paid)
     (fun instruction => decide (position.val ∈ instruction.references))
+
+end GeneralProgram
+
+/-- 删去第 `position` 根线后，原赋值在新线号上的读取方式。 -/
+def wireCompress (position : Nat) (assignment : Nat → Bool) : Nat → Bool :=
+  fun index => if index < position then assignment index else assignment (index + 1)
+
+theorem wireCompress_apply (position : Nat) (assignment : Nat → Bool) (index : Nat) :
+    wireCompress position assignment index =
+      if index < position then assignment index else assignment (index + 1) := rfl
+
+namespace GeneralProgram
+
+variable {inputCount : Nat}
+
+/-- 删去第 `gateIndex` 条指令的输出线，用给定字面量替代其引用；后续线编号前移。 -/
+def eliminateGate (program : GeneralProgram inputCount) (gateIndex : Nat) (replacement : Literal)
+    (replacementBound : ∀ index ∈ replacement.references, index < inputCount + gateIndex) :
+    GeneralProgram inputCount where
+  instructions := program.instructions.take gateIndex ++
+    (program.instructions.drop (gateIndex + 1)).map
+      (fun (instruction : GeneralInstruction) =>
+        instruction.substituteWire (inputCount + gateIndex) replacement)
+  wellFormed := by
+    intro index source member
+    have takeLength : (program.instructions.take gateIndex).length =
+        min gateIndex program.instructions.length := by rw [List.length_take]
+    have dropLength : (program.instructions.drop (gateIndex + 1)).length =
+        program.instructions.length - (gateIndex + 1) := by
+      rw [List.length_drop]
+    have lengthFacts : index.val < (program.instructions.take gateIndex).length +
+        (program.instructions.drop (gateIndex + 1)).length := by
+      have bounded := index.isLt
+      have total : (program.instructions.take gateIndex ++
+          (program.instructions.drop (gateIndex + 1)).map
+            (fun (instruction : GeneralInstruction) =>
+              instruction.substituteWire (inputCount + gateIndex) replacement)).length =
+          (program.instructions.take gateIndex).length +
+            (program.instructions.drop (gateIndex + 1)).length := by
+        rw [List.length_append, List.length_map]
+      omega
+    by_cases below : index.val < (program.instructions.take gateIndex).length
+    · have getPart : (program.instructions.take gateIndex ++
+          (program.instructions.drop (gateIndex + 1)).map
+            (fun (instruction : GeneralInstruction) =>
+              instruction.substituteWire (inputCount + gateIndex) replacement)).get index =
+          program.instructions.get ⟨index.val, by omega⟩ := by
+        grind
+      rw [getPart] at member
+      have oldBound := program.wellFormed ⟨index.val, by omega⟩ source member
+      omega
+    · have takeLe : (program.instructions.take gateIndex).length ≤ index.val := by omega
+      have getPart : (program.instructions.take gateIndex ++
+          (program.instructions.drop (gateIndex + 1)).map
+            (fun (instruction : GeneralInstruction) =>
+              instruction.substituteWire (inputCount + gateIndex) replacement)).get index =
+          (program.instructions.get ⟨index.val - (program.instructions.take gateIndex).length +
+            (gateIndex + 1), by
+              simp only [takeLength, dropLength]
+              omega⟩).substituteWire (inputCount + gateIndex) replacement := by
+        grind
+      rw [getPart] at member
+      obtain (⟨oldMember, oldBelow⟩ | ⟨oldMember, oldAbove⟩ | ⟨oldMember, reading⟩) :=
+        GeneralInstruction.mem_references_substituteWire member
+      · have oldBound := program.wellFormed
+          ⟨index.val - (program.instructions.take gateIndex).length + (gateIndex + 1), by omega⟩
+          source oldMember
+        simp only [takeLength] at oldBound ⊢
+        omega
+      · have oldBound := program.wellFormed
+          ⟨index.val - (program.instructions.take gateIndex).length + (gateIndex + 1), by omega⟩
+          (source + 1) oldMember
+        simp only [takeLength] at oldBound ⊢
+        omega
+      · have bound := replacementBound source oldMember
+        omega
+
+/-- 线删除不会增加计费门数。 -/
+theorem cost_eliminateGate_le (program : GeneralProgram inputCount) (gateIndex : Nat)
+    (replacement : Literal)
+    (replacementBound : ∀ index ∈ replacement.references, index < inputCount + gateIndex) :
+    (program.eliminateGate gateIndex replacement replacementBound).cost ≤ program.cost := by
+  unfold GeneralProgram.cost GeneralProgram.eliminateGate
+  have dropBound :
+      (((program.instructions.drop (gateIndex + 1)).map
+          (fun (instruction : GeneralInstruction) =>
+            instruction.substituteWire (inputCount + gateIndex) replacement)).filter
+        (fun instruction => instruction.paid)).length ≤
+      ((program.instructions.drop (gateIndex + 1)).filter
+        (fun instruction => instruction.paid)).length := by
+    rw [List.filter_map, List.length_map]
+    apply length_filter_le_of_imp
+    intro instruction member paidRestricted
+    exact GeneralInstruction.paid_substituteWire paidRestricted
+  have dropTail : program.instructions.drop (gateIndex + 1) =
+      (program.instructions.drop gateIndex).tail := by
+    rcases Nat.lt_or_ge gateIndex program.instructions.length with lt | ge
+    · have : (program.instructions.drop gateIndex).tail =
+          (program.instructions[gateIndex] ::
+            program.instructions.drop (gateIndex + 1)).tail := by
+        rw [← List.cons_getElem_drop_succ]
+      rw [this, List.tail_cons]
+    · have first : program.instructions.drop gateIndex = [] :=
+        List.drop_eq_nil_of_le (by omega)
+      have second : program.instructions.drop (gateIndex + 1) = [] :=
+        List.drop_eq_nil_of_le (by omega)
+      rw [first, second, List.tail_nil]
+  have tailBound : ((program.instructions.drop (gateIndex + 1)).filter
+      (fun instruction => instruction.paid)).length ≤
+      ((program.instructions.drop gateIndex).filter
+        (fun instruction => instruction.paid)).length := by
+    rw [dropTail]
+    cases dropped : program.instructions.drop gateIndex with
+    | nil => simp
+    | cons head tail =>
+        rw [List.tail_cons]
+        by_cases hp : (fun instruction => instruction.paid) head
+        · rw [List.filter_cons_of_pos hp]
+          simp [List.length_cons]
+        · rw [List.filter_cons_of_neg hp]
+  calc ((program.instructions.take gateIndex ++
+          (program.instructions.drop (gateIndex + 1)).map
+            (fun (instruction : GeneralInstruction) =>
+              instruction.substituteWire (inputCount + gateIndex) replacement)).filter
+        (fun instruction => instruction.paid)).length
+    _ = ((program.instructions.take gateIndex).filter
+          (fun instruction => instruction.paid)).length +
+        (((program.instructions.drop (gateIndex + 1)).map
+            (fun (instruction : GeneralInstruction) =>
+              instruction.substituteWire (inputCount + gateIndex) replacement)).filter
+          (fun instruction => instruction.paid)).length := by
+        rw [List.filter_append, List.length_append]
+    _ ≤ ((program.instructions.take gateIndex).filter
+          (fun instruction => instruction.paid)).length +
+        ((program.instructions.drop (gateIndex + 1)).filter
+          (fun instruction => instruction.paid)).length := Nat.add_le_add_left dropBound _
+    _ ≤ ((program.instructions.take gateIndex).filter
+          (fun instruction => instruction.paid)).length +
+        ((program.instructions.drop gateIndex).filter
+          (fun instruction => instruction.paid)).length := Nat.add_le_add_left tailBound _
+    _ = ((program.instructions.take gateIndex ++
+          program.instructions.drop gateIndex).filter
+          (fun instruction => instruction.paid)).length := by
+        rw [List.filter_append, List.length_append]
+    _ = (program.instructions.filter (fun instruction => instruction.paid)).length := by
+        rw [List.take_append_drop]
+
+/-- 原程序的一致赋值在压缩线号后仍与删门后的程序一致。 -/
+theorem consistent_eliminateGate (program : GeneralProgram inputCount) {gateIndex : Nat}
+    (gateIndexBound : gateIndex < program.instructions.length)
+    (replacement : Literal)
+    (replacementBound : ∀ index ∈ replacement.references, index < inputCount + gateIndex)
+    (assignment : Nat → Bool) (consistent : program.Consistent assignment)
+    (wireValue : assignment (inputCount + gateIndex) = replacement.evaluate assignment) :
+    (program.eliminateGate gateIndex replacement replacementBound).Consistent
+      (wireCompress (inputCount + gateIndex) assignment) := by
+  simp only [GeneralProgram.eliminateGate, GeneralProgram.Consistent]
+  intro index
+  have takeLength : (program.instructions.take gateIndex).length = gateIndex := by
+    rw [List.length_take]; omega
+  have lengthLe : (program.instructions.take gateIndex ++
+      (program.instructions.drop (gateIndex + 1)).map
+        (fun (instruction : GeneralInstruction) =>
+          instruction.substituteWire (inputCount + gateIndex) replacement)).length ≤
+      program.instructions.length - 1 := by
+    rw [List.length_append, List.length_map, List.length_take, List.length_drop]
+    omega
+  have indexValid : index.val < program.instructions.length := by
+    have bounded := index.isLt
+    omega
+  have successorValid : index.val + 1 < program.instructions.length := by
+    have bounded := index.isLt
+    omega
+  by_cases below : index.val < gateIndex
+  · have getTake : (program.instructions.take gateIndex ++
+        (program.instructions.drop (gateIndex + 1)).map
+          (fun (instruction : GeneralInstruction) =>
+            instruction.substituteWire (inputCount + gateIndex) replacement)).get index =
+        program.instructions.get ⟨index.val, indexValid⟩ := by
+      grind
+    rw [getTake]
+    have compressWire :
+        wireCompress (inputCount + gateIndex) assignment (inputCount + index.val) =
+          assignment (inputCount + index.val) := by
+      rw [wireCompress_apply, if_pos (by omega :
+        inputCount + index.val < inputCount + gateIndex)]
+    rw [compressWire, consistent ⟨index.val, indexValid⟩]
+    exact GeneralInstruction.evaluate_congr (left := assignment)
+      (right := wireCompress (inputCount + gateIndex) assignment)
+      (fun source member => by
+        have sourceBound : source < inputCount + index.val := by
+          simpa using program.wellFormed ⟨index.val, indexValid⟩ source member
+        rw [wireCompress_apply, if_pos (by omega : source < inputCount + gateIndex)])
+  · have getDrop : (program.instructions.take gateIndex ++
+        (program.instructions.drop (gateIndex + 1)).map
+          (fun (instruction : GeneralInstruction) =>
+            instruction.substituteWire (inputCount + gateIndex) replacement)).get index =
+        (program.instructions.get ⟨index.val + 1, successorValid⟩).substituteWire
+          (inputCount + gateIndex) replacement := by
+      grind
+    rw [getDrop]
+    have compressWire :
+        wireCompress (inputCount + gateIndex) assignment (inputCount + index.val) =
+          assignment (inputCount + index.val + 1) := by
+      rw [wireCompress_apply, if_neg (by omega :
+        ¬ inputCount + index.val < inputCount + gateIndex)]
+    rw [compressWire]
+    have originalConsistent : assignment (inputCount + index.val + 1) =
+        (program.instructions.get ⟨index.val + 1, successorValid⟩).evaluate assignment := by
+      convert consistent ⟨index.val + 1, successorValid⟩ using 1
+    rw [originalConsistent]
+    exact (GeneralInstruction.evaluate_substituteWire
+        (instruction := program.instructions.get ⟨index.val + 1, successorValid⟩)
+        (position := inputCount + gateIndex) (original := assignment)
+        (compressed := wireCompress (inputCount + gateIndex) assignment)
+        (wireCompress_apply (inputCount + gateIndex) assignment) wireValue replacementBound).symm
+
+/-- 删去一个免费门并保持输出字面量语义。 -/
+theorem computes_eliminateGate (program : GeneralProgram inputCount) {gateIndex : Nat}
+    (gateIndexBound : gateIndex < program.instructions.length)
+    (replacement : Literal)
+    (replacementBound : ∀ index ∈ replacement.references, index < inputCount + gateIndex)
+    (output : Literal) {target : (Fin inputCount → Bool) → Bool}
+    (computes : program.Computes output target)
+    (wireValue : ∀ assignment, program.Consistent assignment →
+        assignment (inputCount + gateIndex) = replacement.evaluate assignment) :
+    (program.eliminateGate gateIndex replacement replacementBound).Computes
+      (output.substituteWire (inputCount + gateIndex) replacement) target := by
+  intro inputs
+  obtain ⟨assignment, agrees, consistent, correct⟩ := computes inputs
+  refine ⟨wireCompress (inputCount + gateIndex) assignment, ?_, ?_, ?_⟩
+  · intro index
+    have below : index.val < inputCount + gateIndex := by
+      have bound := index.isLt
+      omega
+    rw [wireCompress_apply, if_pos below, agrees index]
+  · exact program.consistent_eliminateGate gateIndexBound replacement replacementBound
+      assignment consistent (wireValue assignment consistent)
+  · rw [Literal.evaluate_substituteWire (literal := output) (inputCount + gateIndex) replacement
+      assignment (wireCompress (inputCount + gateIndex) assignment)
+      (wireCompress_apply (inputCount + gateIndex) assignment)
+      (wireValue assignment consistent) replacementBound]
+    exact correct
+
+/-- 列表中的元素出现在某个下标处。 -/
+theorem exists_get_eq {list : List GeneralInstruction} {instruction : GeneralInstruction}
+    (member : instruction ∈ list) :
+    ∃ index : Fin list.length, list.get index = instruction := by
+  obtain ⟨index, getEquality⟩ :=
+    (List.exists_mem_iff_get (p := fun element => element = instruction)).mp
+      ⟨instruction, member, rfl⟩
+  exact ⟨index, getEquality⟩
+
+/-- 任意程序可归一化为全计费程序：代价不增，实现的函数不变。 -/
+theorem normalize (program : GeneralProgram inputCount) (output : Literal)
+    (target : (Fin inputCount → Bool) → Bool)
+    (computes : program.Computes output target) :
+    ∃ (normalized : GeneralProgram inputCount) (normalizedOutput : Literal),
+      (∀ instruction ∈ normalized.instructions, instruction.paid = true) ∧
+        normalized.cost ≤ program.cost ∧
+        normalized.Computes normalizedOutput target := by
+  have key : ∀ (length : Nat) (source : GeneralProgram inputCount) (sourceOutput : Literal)
+      (sourceTarget : (Fin inputCount → Bool) → Bool),
+      source.instructions.length = length →
+      source.Computes sourceOutput sourceTarget →
+      ∃ (normalized : GeneralProgram inputCount) (normalizedOutput : Literal),
+        (∀ instruction ∈ normalized.instructions, instruction.paid = true) ∧
+          normalized.cost ≤ source.cost ∧
+          normalized.Computes normalizedOutput sourceTarget := by
+    intro length
+    induction length using Nat.strong_induction_on with
+    | ind length inductionHypothesis =>
+        intro source sourceOutput sourceTarget lengthEquality computes
+        by_cases allPaid : ∀ instruction ∈ source.instructions, instruction.paid = true
+        · exact ⟨source, sourceOutput, allPaid, Nat.le_refl _, computes⟩
+        · push Not at allPaid
+          obtain ⟨unpaidInstruction, member, unpaid⟩ := allPaid
+          simp at unpaid
+          obtain ⟨gateIndex, getEquality⟩ := exists_get_eq member
+          have gateIndexBound : gateIndex.val < source.instructions.length := gateIndex.isLt
+          obtain ⟨replacement, referencesBound, replacementCorrect⟩ :=
+            GeneralInstruction.exists_literal_of_unpaid unpaidInstruction unpaid
+          have replacementBound : ∀ index ∈ replacement.references,
+              index < inputCount + gateIndex.val := by
+            intro index indexMember
+            have reading : index ∈ (source.instructions.get gateIndex).references := by
+              rw [getEquality]
+              exact referencesBound index indexMember
+            exact source.wellFormed gateIndex index reading
+          have wireValue : ∀ assignment, source.Consistent assignment →
+              assignment (inputCount + gateIndex.val) = replacement.evaluate assignment := by
+            intro assignment consistent
+            rw [consistent gateIndex, getEquality, replacementCorrect assignment]
+          have lengthDrop :
+              (source.eliminateGate gateIndex.val replacement replacementBound).instructions.length <
+                length := by
+            have gateLt : gateIndex.val < source.instructions.length := gateIndex.isLt
+            have total : (source.eliminateGate gateIndex.val replacement replacementBound).instructions.length =
+                gateIndex.val + (source.instructions.length - (gateIndex.val + 1)) := by
+              show (source.instructions.take gateIndex.val ++
+                  (source.instructions.drop (gateIndex.val + 1)).map
+                    (fun (instruction : GeneralInstruction) =>
+                      instruction.substituteWire (inputCount + gateIndex.val) replacement)).length = _
+              rw [List.length_append, List.length_map, List.length_take, List.length_drop]
+              omega
+            omega
+          obtain ⟨normalized, normalizedOutput, paidAll, costBound, normalizedComputes⟩ :=
+            inductionHypothesis
+              (source.eliminateGate gateIndex.val replacement replacementBound).instructions.length
+              lengthDrop (source.eliminateGate gateIndex.val replacement replacementBound)
+              (sourceOutput.substituteWire (inputCount + gateIndex.val) replacement) sourceTarget rfl
+              (source.computes_eliminateGate gateIndexBound replacement replacementBound
+                sourceOutput computes wireValue)
+          exact ⟨normalized, normalizedOutput, paidAll,
+            costBound.trans
+              (source.cost_eliminateGate_le gateIndex.val replacement replacementBound),
+            normalizedComputes⟩
+  exact key program.instructions.length program output target rfl computes
 
 end GeneralProgram
 
