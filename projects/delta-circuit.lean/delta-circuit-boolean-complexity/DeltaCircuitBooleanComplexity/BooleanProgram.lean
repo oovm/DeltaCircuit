@@ -57,6 +57,40 @@ def LaterGatesAvoidPair (program : BooleanProgram (tailCount + 2)) : Prop :=
   ∀ i : Fin program.instructions.length, i.val ≠ 0 →
     ∀ source ∈ (program.instructions.get i).sources, 2 ≤ source
 
+/-- 读取某根线的门集合。按门去重，不按出现次数。 -/
+def fanoutIndices (program : BooleanProgram inputCount) (wire : Nat) :
+    Finset (Fin program.instructions.length) :=
+  Finset.univ.filter fun i => wire ∈ (program.instructions.get i).sources
+
+/-- 读取某根线的门数。 -/
+def fanout (program : BooleanProgram inputCount) (wire : Nat) : Nat :=
+  (program.fanoutIndices wire).card
+
+/-- 扇出不超过一时，读取同一根线的门至多一个。 -/
+theorem eq_of_fanout_le_one (program : BooleanProgram inputCount) (wire : Nat)
+    (bound : program.fanout wire ≤ 1)
+    {i j : Fin program.instructions.length}
+    (readsI : wire ∈ (program.instructions.get i).sources)
+    (readsJ : wire ∈ (program.instructions.get j).sources) : i = j := by
+  by_contra different
+  have memberI : i ∈ program.fanoutIndices wire := by
+    simpa [fanoutIndices] using readsI
+  have memberJ : j ∈ program.fanoutIndices wire := by
+    simpa [fanoutIndices] using readsJ
+  have pairSubset : ({i, j} : Finset (Fin program.instructions.length)) ⊆
+      program.fanoutIndices wire := by
+    intro k member
+    simp only [Finset.mem_insert, Finset.mem_singleton] at member
+    rcases member with rfl | rfl
+    · exact memberI
+    · exact memberJ
+  have pairCard : ({i, j} : Finset (Fin program.instructions.length)).card = 2 := by
+    simp [different]
+  have pairBound := Finset.card_le_card pairSubset
+  have boundCard : (program.fanoutIndices wire).card ≤ 1 := by
+    simpa [fanout] using bound
+  omega
+
 /-- 若首门输出相同且尾部一致，则所有后续门输出也相同。 -/
 theorem all_gate_outputs_equal_of_first_collision
     (program : BooleanProgram (tailCount + 2))
@@ -274,6 +308,58 @@ theorem modThree_not_computed_with_isolated_first_gate
       exact program.modThree_collision_contradiction avoidPair residue outputIndex
         outputValid zeroValid firstGateLeft firstGateRight assign assign_consistent
         assign_inputs correct false true true true tail oneTwo different
+
+/--
+首门读取输入 `0, 1` 时，这两个输入至少有一个扇出不少于二。
+
+这是门消除归纳的局部起点：若两者扇出都不超过一，首门之后就没有门再读取它们，
+程序只能通过首门的一个输出比特感知它们，与 MOD₃ 的三态障碍矛盾。
+-/
+theorem first_gate_input_fanout_at_least_two
+    (program : BooleanProgram (tailCount + 2))
+    (positive : 0 < tailCount) (residue : Fin 3)
+    (outputIndex : Nat) (outputValid : outputIndex < program.instructions.length)
+    (zeroValid : 0 < program.instructions.length)
+    (firstGateLeft : (program.instructions.get ⟨0, zeroValid⟩).left = 0)
+    (firstGateRight : (program.instructions.get ⟨0, zeroValid⟩).right = 1)
+    (assign : (Bool × Bool) → (Fin tailCount → Bool) → (Nat → Bool))
+    (assign_consistent : ∀ a b tail, program.Consistent (assign (a, b) tail))
+    (assign_inputs : ∀ a b tail index,
+      assign (a, b) tail index = inputAssignment a b tail index)
+    (correct : ∀ a b tail,
+      assign (a, b) tail (tailCount + 2 + outputIndex) =
+        modThree residue (pairValues a b tail)) :
+    2 ≤ program.fanout 0 ∨ 2 ≤ program.fanout 1 := by
+  by_contra notLarge
+  push Not at notLarge
+  obtain ⟨boundZero, boundOne⟩ := notLarge
+  have avoidPair : program.LaterGatesAvoidPair := by
+    intro i notFirst source sourceMember
+    by_contra notAtLeastTwo
+    push Not at notAtLeastTwo
+    have sourceCases : source = 0 ∨ source = 1 := by omega
+    rcases sourceCases with sourceZero | sourceOne
+    · subst sourceZero
+      have firstReads : 0 ∈ (program.instructions.get ⟨0, zeroValid⟩).sources := by
+        unfold BinaryInstruction.sources
+        rw [firstGateLeft]
+        exact List.mem_cons_self
+      have same := program.eq_of_fanout_le_one 0 (by omega) firstReads sourceMember
+      have valueEquality : i.val = 0 := by
+        simpa using (congrArg Fin.val same).symm
+      exact notFirst valueEquality
+    · subst sourceOne
+      have firstReads : 1 ∈ (program.instructions.get ⟨0, zeroValid⟩).sources := by
+        unfold BinaryInstruction.sources
+        rw [firstGateRight]
+        exact List.mem_cons_of_mem _ (List.mem_singleton_self 1)
+      have same := program.eq_of_fanout_le_one 1 (by omega) firstReads sourceMember
+      have valueEquality : i.val = 0 := by
+        simpa using (congrArg Fin.val same).symm
+      exact notFirst valueEquality
+  exact program.modThree_not_computed_with_isolated_first_gate avoidPair positive
+    residue outputIndex outputValid zeroValid firstGateLeft firstGateRight assign
+    assign_consistent assign_inputs correct
 
 end BooleanProgram
 
