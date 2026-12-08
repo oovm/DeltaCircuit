@@ -429,4 +429,278 @@ theorem computes_restrictAt {inputCount : Nat} (program : GeneralProgram (inputC
   · rw [restrictAssignment_shiftWire position assignment output outputDifferent, correct]
     simpa only [originalInputs] using modThree_insertNth_false position residue restrictedInputs
 
+namespace Literal
+
+/-- 字面量取反。 -/
+def negate : Literal → Literal
+  | .constant value => .constant (!value)
+  | .wire index negated => .wire index (!negated)
+
+/-- 把字面量中引用的第 0 根线替换为另一个字面量；其余线保持不变。 -/
+def substitute (literal base : Literal) : Literal :=
+  match literal with
+  | .constant value => .constant value
+  | .wire 0 negated => if negated then base.negate else base
+  | .wire index negated => .wire index negated
+
+/-- 固定位置之外的线引用在限制后只做编号前移。 -/
+theorem restrictAt_wire_of_ne (index position : Nat) (negated value : Bool)
+    (different : index ≠ position) :
+    (Literal.wire index negated).restrictAt position value =
+      if index < position then .wire index negated else .wire (index - 1) negated := by
+  simp [Literal.restrictAt, different]
+
+/-- 取反字面量的求值等于求值后取反。 -/
+theorem evaluate_negate (literal : Literal) (assignment : Nat → Bool) :
+    (literal.negate).evaluate assignment = !literal.evaluate assignment := by
+  cases literal with
+  | constant value => cases value <;> simp [Literal.negate, Literal.evaluate]
+  | wire index negated =>
+      cases negated
+      · cases assignment index <;> simp [Literal.negate, Literal.evaluate]
+      · cases assignment index <;> simp [Literal.negate, Literal.evaluate]
+
+/-- 替换后的求值等于把第 0 根线换成基字面量取值后的求值。 -/
+theorem evaluate_substitute (literal base : Literal) (assignment : Nat → Bool) :
+    (literal.substitute base).evaluate assignment =
+      literal.evaluate (fun index =>
+        if index = 0 then base.evaluate assignment else assignment index) := by
+  cases literal with
+  | constant value => rfl
+  | wire index negated =>
+      by_cases zero : index = 0
+      · subst zero
+        cases negated
+        · simp only [Literal.substitute]
+          simp [Literal.evaluate]
+        · simp only [Literal.substitute, if_true]
+          rw [Literal.evaluate_negate]
+          simp [Literal.evaluate]
+      · simp [Literal.substitute, zero, Literal.evaluate]
+
+/-- 只引用第 0 根线的字面量，取值只依赖赋值在第 0 根线的值。 -/
+theorem evaluate_congr_zero {literal : Literal} {left right : Nat → Bool}
+    (zeroEqual : left 0 = right 0)
+    (references : ∀ index ∈ literal.references, index = 0) :
+    literal.evaluate left = literal.evaluate right := by
+  cases literal with
+  | constant value => rfl
+  | wire index negated =>
+      have indexZero : index = 0 := references index (by simp [Literal.references])
+      subst indexZero
+      simp [Literal.evaluate, zeroEqual]
+
+/-- 任意一元布尔函数都等于某个只引用第 0 根线的字面量。 -/
+theorem exists_literal_of_unary (f : Bool → Bool) :
+    ∃ template : Literal, (∀ index ∈ template.references, index = 0) ∧
+      ∀ value, f value = template.evaluate (fun _ => value) := by
+  cases falseValue : f false with
+  | false =>
+      cases trueValue : f true with
+      | false =>
+          exact ⟨.constant false, by simp [Literal.references],
+            by intro value; cases value <;> simp [falseValue, trueValue, Literal.evaluate]⟩
+      | true =>
+          exact ⟨.wire 0 false, by simp [Literal.references],
+            by intro value; cases value <;> simp [falseValue, trueValue, Literal.evaluate]⟩
+  | true =>
+      cases trueValue : f true with
+      | false =>
+          exact ⟨.wire 0 true, by simp [Literal.references],
+            by intro value; cases value <;> simp [falseValue, trueValue, Literal.evaluate]⟩
+      | true =>
+          exact ⟨.constant true, by simp [Literal.references],
+            by intro value; cases value <;> simp [falseValue, trueValue, Literal.evaluate]⟩
+
+end Literal
+
+namespace GeneralInstruction
+
+/-- 免费指令的输出恒等于某个字面量：一元布尔函数都是字面量。 -/
+theorem exists_literal_of_unpaid (instruction : GeneralInstruction)
+    (unpaid : instruction.paid = false) :
+    ∃ literal : Literal, ∀ assignment,
+      instruction.evaluate assignment = literal.evaluate assignment := by
+  obtain ⟨operation, left, right⟩ := instruction
+  cases left with
+  | constant constantLeft =>
+      cases right with
+      | constant constantRight =>
+          exact ⟨.constant (operation.evaluate constantLeft constantRight),
+            by intro assignment; rfl⟩
+      | wire index negated =>
+          obtain ⟨template, templateReferences, templateCorrect⟩ :=
+            Literal.exists_literal_of_unary (fun value =>
+              operation.evaluate constantLeft (if negated then !value else value))
+          refine ⟨template.substitute (.wire index false), ?_⟩
+          intro assignment
+          show operation.evaluate constantLeft
+            (Literal.evaluate (.wire index negated) assignment) = _
+          have substituteValue :
+              (template.substitute (.wire index false)).evaluate assignment =
+                template.evaluate (fun _ => assignment index) := by
+            rw [Literal.evaluate_substitute]
+            exact Literal.evaluate_congr_zero (by simp [Literal.evaluate]) templateReferences
+          rw [substituteValue, ← templateCorrect]
+          simp [Literal.evaluate]
+  | wire index leftNegated =>
+      cases right with
+      | constant constantRight =>
+          obtain ⟨template, templateReferences, templateCorrect⟩ :=
+            Literal.exists_literal_of_unary (fun value =>
+              operation.evaluate (if leftNegated then !value else value) constantRight)
+          refine ⟨template.substitute (.wire index false), ?_⟩
+          intro assignment
+          show operation.evaluate (Literal.evaluate (.wire index leftNegated) assignment)
+            constantRight = _
+          have substituteValue :
+              (template.substitute (.wire index false)).evaluate assignment =
+                template.evaluate (fun _ => assignment index) := by
+            rw [Literal.evaluate_substitute]
+            exact Literal.evaluate_congr_zero (by simp [Literal.evaluate]) templateReferences
+          rw [substituteValue, ← templateCorrect]
+          simp [Literal.evaluate]
+      | wire rightIndex rightNegated =>
+          have sameIndex : index = rightIndex := by
+            simp [GeneralInstruction.paid, decide_eq_true_eq] at unpaid
+            exact unpaid
+          subst sameIndex
+          obtain ⟨template, templateReferences, templateCorrect⟩ :=
+            Literal.exists_literal_of_unary (fun value =>
+              operation.evaluate (if leftNegated then !value else value)
+                (if rightNegated then !value else value))
+          refine ⟨template.substitute (.wire index false), ?_⟩
+          intro assignment
+          show operation.evaluate (Literal.evaluate (.wire index leftNegated) assignment)
+            (Literal.evaluate (.wire index rightNegated) assignment) = _
+          have substituteValue :
+              (template.substitute (.wire index false)).evaluate assignment =
+                template.evaluate (fun _ => assignment index) := by
+            rw [Literal.evaluate_substitute]
+            exact Literal.evaluate_congr_zero (by simp [Literal.evaluate]) templateReferences
+          rw [substituteValue, ← templateCorrect]
+          simp [Literal.evaluate]
+
+/-- 计费且未读取被固定位置的指令，限制后仍计费。 -/
+theorem paid_restrictAt_of_references_excluding (instruction : GeneralInstruction)
+    (position : Nat) (value : Bool) (paid : instruction.paid = true)
+    (excluding : position ∉ instruction.references) :
+    (instruction.restrictAt position value).paid = true := by
+  obtain ⟨operation, left, right⟩ := instruction
+  cases left with
+  | constant constantLeft =>
+      simp [GeneralInstruction.paid] at paid
+  | wire leftIndex leftNegated =>
+      cases right with
+      | constant constantRight =>
+          simp [GeneralInstruction.paid] at paid
+      | wire rightIndex rightNegated =>
+          simp only [GeneralInstruction.paid] at paid
+          have distinct : leftIndex ≠ rightIndex := by simpa using paid
+          simp [GeneralInstruction.references, Literal.references, List.mem_append,
+            List.mem_singleton] at excluding
+          have leftExcluding : leftIndex ≠ position := fun same => excluding.1 same.symm
+          have rightExcluding : rightIndex ≠ position := fun same => excluding.2 same.symm
+          simp only [GeneralInstruction.restrictAt,
+            Literal.restrictAt_wire_of_ne leftIndex position leftNegated value leftExcluding,
+            Literal.restrictAt_wire_of_ne rightIndex position rightNegated value rightExcluding,
+            GeneralInstruction.paid]
+          by_cases leftBelow : leftIndex < position
+          · by_cases rightBelow : rightIndex < position
+            · simp only [if_pos leftBelow, if_pos rightBelow, decide_eq_true_eq]
+              exact distinct
+            · simp only [if_pos leftBelow, if_neg rightBelow, decide_eq_true_eq]
+              omega
+          · by_cases rightBelow : rightIndex < position
+            · simp only [if_neg leftBelow, if_pos rightBelow, decide_eq_true_eq]
+              omega
+            · simp only [if_neg leftBelow, if_neg rightBelow, decide_eq_true_eq]
+              omega
+
+/-- 读取被固定位置的指令，限制后必为免费门。 -/
+theorem not_paid_restrictAt_of_references (instruction : GeneralInstruction)
+    (position : Nat) (value : Bool) (reading : position ∈ instruction.references) :
+    (instruction.restrictAt position value).paid = false := by
+  obtain ⟨operation, left, right⟩ := instruction
+  cases left with
+  | constant constantLeft =>
+      simp [GeneralInstruction.paid, GeneralInstruction.restrictAt, Literal.restrictAt]
+  | wire leftIndex leftNegated =>
+      cases right with
+      | constant constantRight =>
+          simp [GeneralInstruction.paid, GeneralInstruction.restrictAt, Literal.restrictAt]
+      | wire rightIndex rightNegated =>
+          simp only [GeneralInstruction.references, Literal.references, List.mem_append,
+            List.mem_singleton] at reading
+          obtain leftSame | rightSame := reading
+          · simp [GeneralInstruction.restrictAt, Literal.restrictAt, leftSame,
+              GeneralInstruction.paid]
+          · simp [GeneralInstruction.restrictAt, Literal.restrictAt, rightSame,
+              GeneralInstruction.paid]
+
+end GeneralInstruction
+
+/-- 列表按 `p ∧ ¬q` 过滤的长度等于按 `p` 过滤减去按 `p ∧ q` 过滤。 -/
+theorem length_filter_and_not (list : List α) (p q : α → Bool) :
+    (list.filter fun element => p element && !q element).length =
+      (list.filter p).length - (list.filter fun element => p element && q element).length := by
+  induction list with
+  | nil => simp
+  | cons head tail inductionHypothesis =>
+      have tailBound : (tail.filter fun element => p element && q element).length ≤
+          (tail.filter p).length :=
+        length_filter_le_of_imp tail p (fun element => p element && q element)
+          fun element _ andProof => by
+            rw [Bool.and_eq_true] at andProof
+            exact andProof.1
+      cases hq : q head <;> cases hp : p head <;>
+        simp [hp, hq, inductionHypothesis] <;> omega
+
+namespace GeneralProgram
+
+/-- 读取线 `position` 的计费指令数。 -/
+def paidReadCount (program : GeneralProgram inputCount) (position : Nat) : Nat :=
+  (program.instructions.filter fun instruction =>
+    instruction.paid && decide (position ∈ instruction.references)).length
+
+/-- 限制后的代价等于原代价减去读取被固定位置的计费指令数。 -/
+theorem cost_restrictAt_eq (program : GeneralProgram (inputCount + 1))
+    (position : Fin (inputCount + 1)) (value : Bool) :
+    (program.restrictAt position value).cost =
+      program.cost - program.paidReadCount position.val := by
+  unfold GeneralProgram.cost GeneralProgram.paidReadCount
+  have mapped : (program.restrictAt position value).instructions =
+      program.instructions.map (GeneralInstruction.restrictAt position.val value) := rfl
+  rw [mapped]
+  have predicate : ((fun instruction => instruction.paid) ∘
+      GeneralInstruction.restrictAt position.val value) =
+      (fun instruction : GeneralInstruction =>
+        instruction.paid && decide (position.val ∉ instruction.references)) := by
+    funext instruction
+    simp only [Function.comp_apply]
+    by_cases reading : position.val ∈ instruction.references
+    · rw [GeneralInstruction.not_paid_restrictAt_of_references instruction position.val value
+        reading]
+      simp [reading]
+    · have membership : decide (position.val ∉ instruction.references) = true := by
+        simp [reading]
+      rw [membership]
+      by_cases paid : instruction.paid = true
+      · rw [GeneralInstruction.paid_restrictAt_of_references_excluding instruction position.val
+          value paid reading]
+        simp [paid]
+      · have restrictedUnpaid :
+            (instruction.restrictAt position.val value).paid = false := by
+          by_cases restrictedPaid : (instruction.restrictAt position.val value).paid = true
+          · exact absurd (GeneralInstruction.paid_restrictAt instruction restrictedPaid) paid
+          · simpa using restrictedPaid
+        simp [restrictedUnpaid, paid]
+  simp only [List.filter_map, List.length_map]
+  rw [predicate]
+  simp only [decide_not]
+  exact length_filter_and_not program.instructions (fun instruction => instruction.paid)
+    (fun instruction => decide (position.val ∈ instruction.references))
+
+end GeneralProgram
+
 end DeltaCircuit.BooleanComplexity
