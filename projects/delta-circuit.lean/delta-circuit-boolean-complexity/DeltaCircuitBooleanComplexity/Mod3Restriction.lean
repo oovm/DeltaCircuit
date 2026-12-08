@@ -371,13 +371,13 @@ theorem consistent_restrictAt {inputCount : Nat} (program : GeneralProgram (inpu
 
 end GeneralProgram
 
-/-- 程序在输出线 `output` 上实现目标函数。 -/
+/-- 程序在输出字面量上实现目标函数。 -/
 def GeneralProgram.Computes {inputCount : Nat} (program : GeneralProgram inputCount)
-    (output : Nat) (target : (Fin inputCount → Bool) → Bool) : Prop :=
+    (output : Literal) (target : (Fin inputCount → Bool) → Bool) : Prop :=
   ∀ inputs : Fin inputCount → Bool, ∃ assignment : Nat → Bool,
     (∀ i : Fin inputCount, assignment i.val = inputs i) ∧
     program.Consistent assignment ∧
-    assignment output = target inputs
+    output.evaluate assignment = target inputs
 
 /-- 在第 `position` 位插入一个输入比特后的重量。 -/
 theorem inputWeight_insertNth {inputCount : Nat} (position : Fin (inputCount + 1))
@@ -400,10 +400,10 @@ theorem modThree_insertNth_false {inputCount : Nat} (position : Fin (inputCount 
 
 /-- 固定一个输入为 `false`，程序在压缩后的输入上仍实现同一个 MOD₃ 判定。 -/
 theorem computes_restrictAt {inputCount : Nat} (program : GeneralProgram (inputCount + 1))
-    (position : Fin (inputCount + 1)) (residue : Fin 3) (output : Nat)
-    (outputDifferent : output ≠ position.val)
+    (position : Fin (inputCount + 1)) (residue : Fin 3) (output : Literal)
     (computes : program.Computes output (modThree residue)) :
-    (program.restrictAt position false).Computes (shiftWire position.val output) (modThree residue) := by
+    (program.restrictAt position false).Computes
+      (output.restrictAt position.val false) (modThree residue) := by
   intro restrictedInputs
   let originalInputs : Fin (inputCount + 1) → Bool :=
     Fin.insertNth position false restrictedInputs
@@ -426,7 +426,7 @@ theorem computes_restrictAt {inputCount : Nat} (program : GeneralProgram (inputC
     rw [succValue, agrees (position.succAbove index)]
     simp [originalInputs]
   · exact program.consistent_restrictAt position false assignment consistent positionValue
-  · rw [restrictAssignment_shiftWire position assignment output outputDifferent, correct]
+  · rw [Literal.evaluate_restrictAssignment position false assignment positionValue output, correct]
     simpa only [originalInputs] using modThree_insertNth_false position residue restrictedInputs
 
 namespace Literal
@@ -511,6 +511,103 @@ theorem exists_literal_of_unary (f : Bool → Bool) :
       | true =>
           exact ⟨.constant true, by simp [Literal.references],
             by intro value; cases value <;> simp [falseValue, trueValue, Literal.evaluate]⟩
+
+/-- 把第 `position` 根线替换为给定字面量，其余线编号前移。 -/
+def substituteWire (literal : Literal) (position : Nat) (replacement : Literal) : Literal :=
+  match literal with
+  | .constant value => .constant value
+  | .wire index negated =>
+      if index = position then if negated then replacement.negate else replacement
+      else if index < position then .wire index negated
+      else .wire (index - 1) negated
+
+/-- 取反不改变引用集合。 -/
+theorem references_negate (literal : Literal) :
+    literal.negate.references = literal.references := by
+  cases literal <;> simp [Literal.negate, Literal.references]
+
+/-- 线替换后的引用来自原引用（按位置分段）或来自替代字面量。 -/
+theorem mem_references_substituteWire {literal : Literal} {position : Nat} {replacement : Literal}
+    {source : Nat} (member : source ∈ (literal.substituteWire position replacement).references) :
+    (source ∈ literal.references ∧ source < position) ∨
+      (source + 1 ∈ literal.references ∧ position < source + 1) ∨
+      (source ∈ replacement.references ∧ position ∈ literal.references) := by
+  cases literal with
+  | constant value =>
+      simp [Literal.substituteWire, Literal.references] at member
+  | wire index negated =>
+      by_cases same : index = position
+      · subst same
+        cases negated
+        · have reduced : (Literal.wire index false).substituteWire index replacement =
+            replacement := by simp [Literal.substituteWire]
+          rw [reduced] at member
+          exact Or.inr (Or.inr ⟨member, by simp [Literal.references]⟩)
+        · have reduced : (Literal.wire index true).substituteWire index replacement =
+            replacement.negate := by simp [Literal.substituteWire]
+          rw [reduced] at member
+          rw [Literal.references_negate] at member
+          exact Or.inr (Or.inr ⟨member, by simp [Literal.references]⟩)
+      · simp only [Literal.substituteWire, if_neg same] at member
+        by_cases below : index < position
+        · simp only [if_pos below] at member
+          have sourceEq : source = index := by simpa [Literal.references] using member
+          exact Or.inl ⟨by simpa [Literal.references, sourceEq], by omega⟩
+        · simp only [if_neg below] at member
+          have sourceEq : source + 1 = index := by
+            have raw : source = index - 1 := by simpa [Literal.references] using member
+            omega
+          exact Or.inr (Or.inl ⟨by simpa [Literal.references, sourceEq], by omega⟩)
+
+/-- 赋值在字面量引用的线上取值一致，则字面量取值一致。 -/
+theorem evaluate_congr {literal : Literal} (left right : Nat → Bool)
+    (agree : ∀ index ∈ literal.references, left index = right index) :
+    literal.evaluate left = literal.evaluate right := by
+  cases literal with
+  | constant value => rfl
+  | wire index negated =>
+      simp [Literal.evaluate, agree index (by simp [Literal.references])]
+
+/-- 线替换在压缩赋值下保持字面量取值。 -/
+theorem evaluate_substituteWire {literal : Literal} (position : Nat) (replacement : Literal)
+    (original compressed : Nat → Bool)
+    (compress : ∀ index, compressed index =
+        if index < position then original index else original (index + 1))
+    (wireValue : original position = replacement.evaluate original)
+    (replacementBound : ∀ index ∈ replacement.references, index < position) :
+    (literal.substituteWire position replacement).evaluate compressed =
+      literal.evaluate original := by
+  cases literal with
+  | constant value => rfl
+  | wire index negated =>
+      by_cases same : index = position
+      · subst same
+        cases negated
+        · have reduced : (Literal.wire index false).substituteWire index replacement =
+            replacement := by simp [Literal.substituteWire]
+          have rhs : (Literal.wire index false).evaluate original = original index := rfl
+          rw [reduced, rhs]
+          exact (Literal.evaluate_congr (literal := replacement) (left := compressed)
+            (right := original)
+            (fun source member => by
+              rw [compress, if_pos (replacementBound source member)])).trans wireValue.symm
+        · have reduced : (Literal.wire index true).substituteWire index replacement =
+            replacement.negate := by simp [Literal.substituteWire]
+          have rhs : (Literal.wire index true).evaluate original = !(original index) := rfl
+          rw [reduced, rhs, Literal.evaluate_negate]
+          refine congrArg Bool.not ?_
+          exact (Literal.evaluate_congr (literal := replacement) (left := compressed)
+            (right := original)
+            (fun source member => by
+              rw [compress, if_pos (replacementBound source member)])).trans wireValue.symm
+      · simp only [Literal.substituteWire, if_neg same]
+        by_cases below : index < position
+        · simp only [if_pos below, Literal.evaluate]
+          rw [compress index, if_pos below]
+        · simp only [if_neg below, Literal.evaluate]
+          rw [compress (index - 1), if_neg (by omega : ¬ index - 1 < position)]
+          have : 1 ≤ index := by omega
+          rw [Nat.sub_add_cancel this]
 
 end Literal
 
