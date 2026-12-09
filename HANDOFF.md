@@ -30,6 +30,7 @@ lake build DeltaCircuitBooleanComplexity
 | `LightCone.lean` | 分层电路 `n ≤ 2^d` 界 |
 | `Restriction.lean` | `PrefixRestriction`、`parity_extend_flip` |
 | `SortingLowerBound.lean` | 比较树 `n! ≤ 2^d` |
+| `SortingCollision.lean` | 比较网络交换比特计数 `sorting_network_comparator_lower_bound`（`n! ≤ 2^m`） |
 | `DnfParityLowerBound.lean` | `dnf_length_lower_bound`（`2^n` 项） |
 | `CnfParityLowerBound.lean` | `cnf_length_lower_bound`（`2^n` 子句） |
 | `ParityCertificate.lean` | `parity_certificate_length_lower_bound`（证书长度 ≥ n） |
@@ -95,8 +96,7 @@ def GeneralProgram.Computes ... : Prop :=
 ## 待办（按优先级）
 
 1. AC⁰ 随机限制 / Switching Lemma（`ParityAC0.lean` 仍是桩）。
-2. `SortingCollision.lean` 仍是桩（实际比较树下界已在 `SortingLowerBound.lean`）。
-3. 其他包剩余 Phase 1 桩：Query `BakerGillSolovay`/`GroverBBBV`；SpaceTime `TimeSpaceTradeoff`；
+2. 其他包剩余 Phase 1 桩：Query `BakerGillSolovay`/`GroverBBBV`；SpaceTime `TimeSpaceTradeoff`；
    Algebraic `MorgensternFFT`/`NisanVBP`/`MatrixMultiplication`；Interactive `BLRTest`/`PCP`；
    Quantum `GottesmanKnell`/`QNC0`/`TGateLowerBound`；Barriers `Relativization`/`NaturalProofs`/`Algebrization`。
 
