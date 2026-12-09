@@ -39,7 +39,11 @@ lake build DeltaCircuitBooleanComplexity
 | `Mod3GateElimination.lean` | **`modThree_cost_lower_bound`：任意计算 `MOD₃` 的程序代价至少 `2n - 3`** |
 | `GateCorrectness.lean` | NOT/XOR/AND 扰动与真实翻转一致 |
 
-其他包已有：Query（OR/PARITY 查询 `n` 下界）、Communication（`OneWayEquality.messageCount_lower_bound`）、SpaceTime（流式 equality `width_lower_bound`）、Algebraic（`multiply_perturbation_expansion`）。
+其他包已有：Query（OR/PARITY 查询 `n` 下界）、Communication（`OneWayEquality.messageCount_lower_bound`、
+`FoolingSet.foolingSet_card_le_pow_depth`、`equality_depth_lower_bound`：确定性两方协议与愚弄集撞车下界、
+`RankBottleneck.targetMatrix_rank_le_leaves_card`、`equality_depth_lower_bound_via_rank`：通信矩阵秩瓶颈）、
+SpaceTime（流式 equality `width_lower_bound`、回文串 `StreamingPalindrome.width_lower_bound`）、
+Algebraic（`multiply_perturbation_expansion`）。
 
 ## MOD₃ `2n - 3` 下界的结构
 
@@ -47,7 +51,7 @@ lake build DeltaCircuitBooleanComplexity
 
 ```lean
 theorem modThree_cost_lower_bound (inputCount : Nat) :
-    ∀ (program : GeneralProgram inputCount) (output : Literal) (residue : Fin 3),
+    ∀ (program : GeneralProgram inputCount) (output : WireLiteral) (residue : Fin 3),
       program.Computes output (modThree residue) → 2 * inputCount - 3 ≤ program.cost
 ```
 
@@ -92,6 +96,9 @@ def GeneralProgram.Computes ... : Prop :=
 
 1. AC⁰ 随机限制 / Switching Lemma（`ParityAC0.lean` 仍是桩）。
 2. `SortingCollision.lean` 仍是桩（实际比较树下界已在 `SortingLowerBound.lean`）。
+3. 其他包剩余 Phase 1 桩：Query `BakerGillSolovay`/`GroverBBBV`；SpaceTime `TimeSpaceTradeoff`；
+   Algebraic `MorgensternFFT`/`NisanVBP`/`MatrixMultiplication`；Interactive `BLRTest`/`PCP`；
+   Quantum `GottesmanKnell`/`QNC0`/`TGateLowerBound`；Barriers `Relativization`/`NaturalProofs`/`Algebrization`。
 
 ## 规范与坑
 
