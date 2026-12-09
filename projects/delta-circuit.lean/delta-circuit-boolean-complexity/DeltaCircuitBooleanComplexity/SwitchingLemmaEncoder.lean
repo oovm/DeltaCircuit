@@ -142,14 +142,18 @@ theorem RandomRestriction.image_asFunction (restriction : RandomRestriction inpu
       imageFunction restriction.asFunction path gamma := by
   funext index
   by_cases member : index ∈ RandomRestriction.pathVariables path
-  · simp [RandomRestriction.asFunction, RandomRestriction.image, member, imageFunction]
+  · have notRemoved : index ∉ restriction.free \ RandomRestriction.pathVariables path :=
+      fun removed => (Finset.mem_sdiff.mp removed).2 member
+    simp [RandomRestriction.asFunction, RandomRestriction.image, imageFunction, member,
+      notRemoved]
   · by_cases freeMember : index ∈ restriction.free
-    · have notRemoved : index ∉ restriction.free \ RandomRestriction.pathVariables path := by
-        intro removed
-        exact member (Finset.mem_sdiff.mp removed).2
+    · have removed : index ∈ restriction.free \ RandomRestriction.pathVariables path :=
+        Finset.mem_sdiff.mpr ⟨freeMember, member⟩
+      simp [RandomRestriction.asFunction, RandomRestriction.image, imageFunction, member,
+        freeMember, removed]
+    · have notRemoved : index ∉ restriction.free \ RandomRestriction.pathVariables path :=
+        fun present => freeMember (Finset.mem_sdiff.mp present).1
       simp [RandomRestriction.asFunction, RandomRestriction.image, imageFunction, member,
         freeMember, notRemoved]
-    · simp [RandomRestriction.asFunction, RandomRestriction.image, imageFunction, member,
-        freeMember]
 
 end DeltaCircuit.BooleanComplexity
