@@ -4,6 +4,7 @@
 import DeltaCircuitBooleanComplexity.Basic
 import DeltaCircuitBooleanComplexity.GateCorrectness
 import DeltaCircuitBooleanComplexity.Ac0Formula
+import DeltaCircuitBooleanComplexity.CnfDnfDecisionTree
 import DeltaCircuitBooleanComplexity.Parity
 import DeltaCircuitBooleanComplexity.Formula
 import DeltaCircuitBooleanComplexity.LightCone
