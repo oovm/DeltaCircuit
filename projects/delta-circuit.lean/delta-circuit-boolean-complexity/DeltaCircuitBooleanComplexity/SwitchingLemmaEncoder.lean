@@ -92,7 +92,10 @@ def decodeChunk (term : Term inputCount) (assignment : Fin inputCount → Option
 def decodeFromAux : Nat → Dnf inputCount → (Fin inputCount → Option Bool) →
     List (SwitchingAdvice inputCount) →
     Option (List (Fin inputCount) × (Fin inputCount → Option Bool))
-  | 0, _, _, _ => none
+  | 0, _, assignment, advice =>
+      match advice with
+      | [] => some ([], assignment)
+      | _ => none
   | fuel + 1, dnf, assignment, advice =>
       match advice with
       | [] => some ([], assignment)
@@ -124,13 +127,29 @@ def decode (dnf : Dnf inputCount) (image : RandomRestriction inputCount)
         { free := image.free ∪ recovered.toFinset
           fixedValue := fun index => (assignment index).getD false }
 
-/-- 编码器把路径变量固定的像限制。 -/
-def RandomRestriction.imageByGamma (restriction : RandomRestriction inputCount)
+/-- 解码器看到的像赋值：路径变量取 `gamma` 值，其余与 `restriction` 相同。 -/
+def imageFunction (restriction : Fin inputCount → Option Bool)
     (path : List (Fin inputCount × Bool)) (gamma : Fin inputCount → Bool) :
-    RandomRestriction inputCount where
-  free := restriction.free \ RandomRestriction.pathVariables path
-  fixedValue := fun index =>
-    if index ∈ RandomRestriction.pathVariables path then gamma index
-    else restriction.fixedValue index
+    Fin inputCount → Option Bool :=
+  fun index =>
+    if index ∈ RandomRestriction.pathVariables path then some (gamma index)
+    else restriction index
+
+/-- 像限制的部分赋值正是像赋值。 -/
+theorem RandomRestriction.image_asFunction (restriction : RandomRestriction inputCount)
+    (path : List (Fin inputCount × Bool)) (gamma : Fin inputCount → Bool) :
+    (RandomRestriction.image restriction path gamma).asFunction =
+      imageFunction restriction.asFunction path gamma := by
+  funext index
+  by_cases member : index ∈ RandomRestriction.pathVariables path
+  · simp [RandomRestriction.asFunction, RandomRestriction.image, member, imageFunction]
+  · by_cases freeMember : index ∈ restriction.free
+    · have notRemoved : index ∉ restriction.free \ RandomRestriction.pathVariables path := by
+        intro removed
+        exact member (Finset.mem_sdiff.mp removed).2
+      simp [RandomRestriction.asFunction, RandomRestriction.image, imageFunction, member,
+        freeMember, notRemoved]
+    · simp [RandomRestriction.asFunction, RandomRestriction.image, imageFunction, member,
+        freeMember]
 
 end DeltaCircuit.BooleanComplexity
