@@ -231,6 +231,69 @@ theorem encodeChunk_gamma_spec (free : List (Literal inputCount × Nat))
                 (by simp only [List.length_cons] at bound ⊢; omega) literal position
                 (by simpa using freeEq)
 
+/-- 不在路径上的变量在像赋值下保持原限制的值。 -/
+theorem imageFunction_of_not_mem (restriction : Fin inputCount → Option Bool)
+    (path : List (Fin inputCount × Bool)) (gamma : Fin inputCount → Bool)
+    (index : Fin inputCount) (absent : index ∉ path.map Prod.fst) :
+    imageFunction restriction path gamma index = restriction index := by
+  simp only [imageFunction, RandomRestriction.pathVariables, List.mem_toFinset, absent,
+    if_false]
+
+/-- 路径变量在像赋值下取 `gamma` 值。 -/
+theorem imageFunction_of_mem (restriction : Fin inputCount → Option Bool)
+    (path : List (Fin inputCount × Bool)) (gamma : Fin inputCount → Bool)
+    (index : Fin inputCount) (member : index ∈ path.map Prod.fst) :
+    imageFunction restriction path gamma index = some (gamma index) := by
+  simp only [imageFunction, RandomRestriction.pathVariables, List.mem_toFinset, member,
+    if_true]
+
+/-- 像赋值沿路径前段推进，等于“余下路径的像赋值”。 -/
+theorem updateAll_imageFunction (restriction : Fin inputCount → Option Bool)
+    (path : List (Fin inputCount × Bool)) (gamma : Fin inputCount → Bool) (k : Nat)
+    (nodup : (path.map Prod.fst).Nodup) :
+    DecisionTree.updateAll (imageFunction restriction path gamma) (path.take k) =
+      imageFunction (DecisionTree.updateAll restriction (path.take k)) (path.drop k) gamma := by
+  have combined : (path.take k).map Prod.fst ++ (path.drop k).map Prod.fst =
+      path.map Prod.fst := by
+    rw [← List.map_append, List.take_append_drop]
+  have parts := List.nodup_append'.mp (by rw [combined]; exact nodup)
+  have nodupTake : ((path.take k).map Prod.fst).Nodup := parts.1
+  have disjoint : ∀ index, index ∈ (path.take k).map Prod.fst →
+      index ∉ (path.drop k).map Prod.fst := parts.2.2
+  funext index
+  by_cases inTake : index ∈ (path.take k).map Prod.fst
+  · obtain ⟨entry, entryMember, entryIndex⟩ := List.mem_map.mp inTake
+    have pairMember : (index, entry.2) ∈ path.take k := by
+      have equal : (index, entry.2) = entry := by
+        rw [← entryIndex]
+      rw [equal]
+      exact entryMember
+    rw [DecisionTree.updateAll_of_mem (imageFunction restriction path gamma) (path.take k)
+      index entry.2 nodupTake pairMember,
+      imageFunction_of_not_mem (DecisionTree.updateAll restriction (path.take k))
+        (path.drop k) gamma index (disjoint index inTake),
+      DecisionTree.updateAll_of_mem restriction (path.take k) index entry.2 nodupTake pairMember]
+  · rw [DecisionTree.updateAll_of_not_mem (imageFunction restriction path gamma)
+      (path.take k) index inTake]
+    by_cases inDrop : index ∈ (path.drop k).map Prod.fst
+    · have inPathVars : index ∈ path.map Prod.fst := by
+        have dropped : index ∈ (path.map Prod.fst).drop k := by
+          rwa [← List.map_drop]
+        exact List.mem_of_mem_drop dropped
+      rw [imageFunction_of_mem restriction path gamma index inPathVars,
+        imageFunction_of_mem (DecisionTree.updateAll restriction (path.take k))
+          (path.drop k) gamma index inDrop]
+    · have notInPath : index ∉ path.map Prod.fst := by
+        intro member
+        rw [← combined] at member
+        rcases List.mem_append.mp member with earlier | later
+        · exact inTake earlier
+        · exact inDrop later
+      rw [imageFunction_of_not_mem restriction path gamma index notInPath,
+        imageFunction_of_not_mem (DecisionTree.updateAll restriction (path.take k))
+          (path.drop k) gamma index inDrop,
+        DecisionTree.updateAll_of_not_mem restriction (path.take k) index inTake]
+
 /-- 在逐位对应且路径条目已截断时，消耗列表恰为路径前缀。 -/
 theorem encodeChunk_consumed_eq_take (free : List (Literal inputCount × Nat))
     (entries path : List (Fin inputCount × Bool)) (gamma : Fin inputCount → Bool)

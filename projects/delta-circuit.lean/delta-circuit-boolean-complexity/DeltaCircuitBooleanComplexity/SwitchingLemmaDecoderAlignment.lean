@@ -80,18 +80,4 @@ theorem imageFunction_extends (restriction : Fin inputCount → Option Bool)
     simp at marked
   · simp [member, marked]
 
-/-- 不在路径上的变量在像赋值下保持原限制的值。 -/
-theorem imageFunction_of_not_mem (restriction : Fin inputCount → Option Bool)
-    (path : List (Fin inputCount × Bool)) (gamma : Fin inputCount → Bool)
-    (index : Fin inputCount) (absent : index ∉ RandomRestriction.pathVariables path) :
-    imageFunction restriction path gamma index = restriction index := by
-  simp [imageFunction, absent]
-
-/-- 路径变量在像赋值下取 `gamma` 值。 -/
-theorem imageFunction_of_mem (restriction : Fin inputCount → Option Bool)
-    (path : List (Fin inputCount × Bool)) (gamma : Fin inputCount → Bool)
-    (index : Fin inputCount) (member : index ∈ RandomRestriction.pathVariables path) :
-    imageFunction restriction path gamma index = some (gamma index) := by
-  simp [imageFunction, member]
-
 end DeltaCircuit.BooleanComplexity

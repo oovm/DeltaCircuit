@@ -55,6 +55,26 @@ theorem updateAll_cons_of_not_mem (path : Fin inputCount → Option Bool)
     updateAll_of_not_mem (Function.update path head.1 (some head.2)) rest head.1 absent]
   exact Function.update_self ..
 
+/-- 变量互不相同的条目表中，逐段更新把条目变量固定为对应值。 -/
+theorem updateAll_of_mem (path : Fin inputCount → Option Bool)
+    (entries : List (Fin inputCount × Bool)) (index : Fin inputCount) (value : Bool)
+    (nodup : (entries.map Prod.fst).Nodup) (member : (index, value) ∈ entries) :
+    updateAll path entries index = some value := by
+  induction entries generalizing path with
+  | nil => simp at member
+  | cons head tail inductionHypothesis =>
+      obtain ⟨headIndex, headValue⟩ := head
+      have headNotMem : headIndex ∉ tail.map Prod.fst := (List.nodup_cons.mp nodup).1
+      have tailNodup : (tail.map Prod.fst).Nodup := (List.nodup_cons.mp nodup).2
+      rw [updateAll_cons]
+      rcases List.mem_cons.mp member with same | later
+      · obtain ⟨sameIndex, sameValue⟩ := Prod.mk.inj same
+        subst sameIndex
+        subst sameValue
+        rw [updateAll_of_not_mem (Function.update path index (some value)) tail index headNotMem,
+          Function.update_self]
+      · exact inductionHypothesis (Function.update path headIndex (some headValue)) tailNodup later
+
 /-- 死链的路径先把项的全部文字查一遍，再进入后续 DNF 的树。 -/
 theorem graft_deadChain_findPath (fuel : Nat) (term : Term inputCount)
     (rest : Dnf inputCount) :
