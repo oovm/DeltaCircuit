@@ -33,6 +33,8 @@ lake build DeltaCircuitBooleanComplexity
 | `SortingCollision.lean` | 比较网络交换比特计数 `sorting_network_comparator_lower_bound`（`n! ≤ 2^m`） |
 | `Ac0Formula.lean` | 无界扇入 AC⁰ 公式：求值、深度、规模、输入集合、限制化简 `restrictAt` 及求值一致性 |
 | `CnfDnfDecisionTree.lean` | DNF 限制 `Dnf.restrictAt`、判定树、规范判定树 `canonicalTree`、正确性与高度上界 |
+| `DecisionTreeNormalForm.lean` | 判定树到窄 DNF `toDnf` / 窄 CNF `toCnf` 的转换、求值一致性与宽度界 |
+| `SwitchingLemmaSetup.lean` | `RandomRestriction`、限制语义、坏限制 `Dnf.IsBad`、长路径提取 `DecisionTree.findPath` |
 | `DnfParityLowerBound.lean` | `dnf_length_lower_bound`（`2^n` 项） |
 | `CnfParityLowerBound.lean` | `cnf_length_lower_bound`（`2^n` 子句） |
 | `ParityCertificate.lean` | `parity_certificate_length_lower_bound`（证书长度 ≥ n） |
@@ -98,13 +100,19 @@ def GeneralProgram.Computes ... : Prop :=
 ## 待办（按优先级）
 
 1. AC⁰ 随机限制 / Switching Lemma（`ParityAC0.lean` 仍是桩）。
-   已完成两块底座：
+   已完成四块底座：
    - `Ac0Formula.lean`：无界扇入公式语法、深度/规模/输入集合、限制化简与求值一致性；
    - `CnfDnfDecisionTree.lean`：DNF 限制、判定树、规范判定树 `canonicalTree`（燃料式定义）、
-     正确性 `canonicalTree_correct`、高度上界 `canonicalTree_height_le`。
-   下一步：Razborov/Beame 计数式 Switching Lemma——
-   坏限制编码为 `(限制 | 自由集去掉 d 个变量, 位置/取值 advice)` 的单射，
-   配合二项式比值得到坏限制比例 `< (C σ w)^d`；再把公式逐层降深并套用 DNF/CNF 下界。
+     正确性 `canonicalTree_correct`、高度上界 `canonicalTree_height_le`；
+   - `DecisionTreeNormalForm.lean`：高度 `t` 的判定树 ⇒ 宽度 `t` 的 DNF `toDnf` 与 CNF `toCnf`；
+   - `SwitchingLemmaSetup.lean`：`RandomRestriction`（自由集 + 全变量固定值，无证明负担）、
+     限制求值、坏限制 `Dnf.IsBad`、路径提取 `DecisionTree.findPath` 及长度/存在性引理。
+   下一步：
+   a) 证明路径变量都在 `ρ.free` 中且两两不同（规范树只会查询限制后 DNF 中的自由文字）；
+   b) 限制族基数 `|{ρ | freeCount ρ = ℓ}| = C(n,ℓ)·2^n`；
+   c) Razborov/Beame 编码：坏限制 ↦（把路径变量固定为满足值的限制，位置/取值建议），
+      证明单射并做二项式比值估计，得到坏限制比例 `< (C σ w)^d`；
+   d) 公式逐层降深并套用宽度下界。
 2. 其他包剩余 Phase 1 桩：Query `BakerGillSolovay`/`GroverBBBV`；SpaceTime `TimeSpaceTradeoff`；
    Algebraic `MorgensternFFT`/`NisanVBP`/`MatrixMultiplication`；Interactive `BLRTest`/`PCP`；
    Quantum `GottesmanKnell`/`QNC0`/`TGateLowerBound`；Barriers `Relativization`/`NaturalProofs`/`Algebrization`。
