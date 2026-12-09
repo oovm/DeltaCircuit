@@ -8,7 +8,7 @@
 由于布尔二元基本身包含全部二元函数，极性与取反都可以吸收到门的
 操作里，不需要额外门。因此本文件使用带极性字面量：
 
-* `Literal`：常量，或某根线取反/不取反；
+* `WireLiteral`：常量，或某根线取反/不取反；
 * `GeneralProgram`：每条指令读取两个字面量，线编号沿用
   `inputCount + 门下标` 的约定；
 * `cost`：两个源都是不同线的引用时，这条指令才计一门；
@@ -50,26 +50,26 @@ theorem length_filter_le_of_imp {α : Type*} :
         omega
 
 /-- 带极性字面量：常量，或某根线取反/不取反。 -/
-inductive Literal where
+inductive WireLiteral where
   | constant (value : Bool)
   | wire (index : Nat) (negated : Bool)
 
-namespace Literal
+namespace WireLiteral
 
 /-- 字面量引用的线编号；常量不引用任何线。 -/
-def references : Literal → List Nat
+def references : WireLiteral → List Nat
   | .constant _ => []
   | .wire index _ => [index]
 
 /-- 在完整线赋值下计算字面量。 -/
-def evaluate (literal : Literal) (assignment : Nat → Bool) : Bool :=
+def evaluate (literal : WireLiteral) (assignment : Nat → Bool) : Bool :=
   match literal with
   | .constant value => value
   | .wire index negated =>
       if negated then !(assignment index) else assignment index
 
 /-- 固定第 `position` 根输入线为 `value`，并把线编号前移一格。 -/
-def restrictAt (position : Nat) (value : Bool) : Literal → Literal
+def restrictAt (position : Nat) (value : Bool) : WireLiteral → WireLiteral
   | .constant constantValue => .constant constantValue
   | .wire index negated =>
       if index = position then .constant (if negated then !value else value)
@@ -77,37 +77,37 @@ def restrictAt (position : Nat) (value : Bool) : Literal → Literal
       else .wire (index - 1) negated
 
 /-- 限制后的引用要么来自原来的同一位置，要么来自后移一格的位置。 -/
-theorem mem_references_restrictAt {position : Nat} {value : Bool} {literal : Literal}
+theorem mem_references_restrictAt {position : Nat} {value : Bool} {literal : WireLiteral}
     {source : Nat} (member : source ∈ (literal.restrictAt position value).references) :
     (source ∈ literal.references ∧ source < position) ∨
       (source + 1 ∈ literal.references ∧ position < source + 1) := by
   cases literal with
   | constant constantValue =>
-      simp [Literal.restrictAt, Literal.references] at member
+      simp [WireLiteral.restrictAt, WireLiteral.references] at member
   | wire index negated =>
-      simp only [Literal.restrictAt] at member
+      simp only [WireLiteral.restrictAt] at member
       by_cases same : index = position
       · rw [if_pos same] at member
-        simp [Literal.references] at member
+        simp [WireLiteral.references] at member
       · rw [if_neg same] at member
         by_cases below : index < position
         · rw [if_pos below] at member
-          have sourceEq : source = index := by simpa [Literal.references] using member
-          exact Or.inl ⟨by simp [Literal.references, sourceEq], by omega⟩
+          have sourceEq : source = index := by simpa [WireLiteral.references] using member
+          exact Or.inl ⟨by simp [WireLiteral.references, sourceEq], by omega⟩
         · rw [if_neg below] at member
           have sourceEq : source + 1 = index := by
             have raw : source = index - 1 := by
-              simpa [Literal.references] using member
+              simpa [WireLiteral.references] using member
             omega
-          exact Or.inr ⟨by simpa [Literal.references, sourceEq], by omega⟩
+          exact Or.inr ⟨by simpa [WireLiteral.references, sourceEq], by omega⟩
 
-end Literal
+end WireLiteral
 
 /-- 通用指令：两个带极性字面量与一个二元操作。 -/
 structure GeneralInstruction where
   operation : BinaryBooleanOperation
-  left : Literal
-  right : Literal
+  left : WireLiteral
+  right : WireLiteral
 
 namespace GeneralInstruction
 
@@ -142,11 +142,11 @@ theorem mem_references_restrictAt {position : Nat} {value : Bool}
   simp only [List.mem_append] at member ⊢
   rcases member with leftMember | rightMember
   · obtain (⟨oldMember, below⟩ | ⟨oldMember, above⟩) :=
-      Literal.mem_references_restrictAt leftMember
+      WireLiteral.mem_references_restrictAt leftMember
     · exact Or.inl ⟨Or.inl oldMember, below⟩
     · exact Or.inr ⟨Or.inl oldMember, above⟩
   · obtain (⟨oldMember, below⟩ | ⟨oldMember, above⟩) :=
-      Literal.mem_references_restrictAt rightMember
+      WireLiteral.mem_references_restrictAt rightMember
     · exact Or.inl ⟨Or.inr oldMember, below⟩
     · exact Or.inr ⟨Or.inr oldMember, above⟩
 
@@ -158,7 +158,7 @@ theorem paid_restrictAt {position : Nat} {value : Bool}
   cases leftShape : instruction.left with
   | constant constantValue =>
       have restrictedPaid : (instruction.restrictAt position value).paid = false := by
-        simp [GeneralInstruction.paid, GeneralInstruction.restrictAt, Literal.restrictAt,
+        simp [GeneralInstruction.paid, GeneralInstruction.restrictAt, WireLiteral.restrictAt,
           leftShape]
       rw [restrictedPaid] at paidRestricted
       exact absurd paidRestricted (by simp)
@@ -166,7 +166,7 @@ theorem paid_restrictAt {position : Nat} {value : Bool}
       cases rightShape : instruction.right with
       | constant constantValue =>
           have restrictedPaid : (instruction.restrictAt position value).paid = false := by
-            simp [GeneralInstruction.paid, GeneralInstruction.restrictAt, Literal.restrictAt,
+            simp [GeneralInstruction.paid, GeneralInstruction.restrictAt, WireLiteral.restrictAt,
               leftShape, rightShape]
           rw [restrictedPaid] at paidRestricted
           exact absurd paidRestricted (by simp)
@@ -175,7 +175,7 @@ theorem paid_restrictAt {position : Nat} {value : Bool}
           · subst sameIndex
             have restrictedPaid : (instruction.restrictAt position value).paid = false := by
               simp only [GeneralInstruction.paid, GeneralInstruction.restrictAt, leftShape,
-                rightShape, Literal.restrictAt]
+                rightShape, WireLiteral.restrictAt]
               by_cases sameWire : leftIndex = position
               · simp [sameWire]
               · by_cases below : leftIndex < position
@@ -300,12 +300,12 @@ theorem restrictAssignment_shiftWire {inputCount : Nat} (position : Fin (inputCo
     have shifted : shiftWire position.val wire = wire - 1 := by simp [shiftWire, below]
     rw [shifted, restrictAssignment_of_gt position assignment above]
 
-namespace Literal
+namespace WireLiteral
 
 /-- 限制后的字面量在压缩赋值下与原字面量取值一致。 -/
 theorem evaluate_restrictAssignment {inputCount : Nat} (position : Fin (inputCount + 1))
     (value : Bool) (assignment : Nat → Bool) (positionValue : assignment position.val = value)
-    (literal : Literal) :
+    (literal : WireLiteral) :
     (literal.restrictAt position.val value).evaluate (restrictAssignment position assignment) =
       literal.evaluate assignment := by
   cases literal with
@@ -313,14 +313,14 @@ theorem evaluate_restrictAssignment {inputCount : Nat} (position : Fin (inputCou
   | wire index negated =>
       by_cases same : index = position.val
       · subst same
-        simp [Literal.restrictAt, Literal.evaluate, positionValue]
+        simp [WireLiteral.restrictAt, WireLiteral.evaluate, positionValue]
       · by_cases below : index < position.val
-        · simp only [Literal.restrictAt, if_neg same, if_pos below, Literal.evaluate]
+        · simp only [WireLiteral.restrictAt, if_neg same, if_pos below, WireLiteral.evaluate]
           rw [restrictAssignment_of_lt position assignment below]
-        · simp only [Literal.restrictAt, if_neg same, if_neg below, Literal.evaluate]
+        · simp only [WireLiteral.restrictAt, if_neg same, if_neg below, WireLiteral.evaluate]
           rw [restrictAssignment_of_gt position assignment (by omega : position.val < index)]
 
-end Literal
+end WireLiteral
 
 namespace GeneralInstruction
 
@@ -332,8 +332,8 @@ theorem evaluate_restrictAssignment {inputCount : Nat} (position : Fin (inputCou
         (restrictAssignment position assignment) = instruction.evaluate assignment := by
   obtain ⟨operation, left, right⟩ := instruction
   simp only [GeneralInstruction.evaluate, GeneralInstruction.restrictAt]
-  rw [Literal.evaluate_restrictAssignment position value assignment positionValue left,
-    Literal.evaluate_restrictAssignment position value assignment positionValue right]
+  rw [WireLiteral.evaluate_restrictAssignment position value assignment positionValue left,
+    WireLiteral.evaluate_restrictAssignment position value assignment positionValue right]
 
 end GeneralInstruction
 
@@ -373,7 +373,7 @@ end GeneralProgram
 
 /-- 程序在输出字面量上实现目标函数。 -/
 def GeneralProgram.Computes {inputCount : Nat} (program : GeneralProgram inputCount)
-    (output : Literal) (target : (Fin inputCount → Bool) → Bool) : Prop :=
+    (output : WireLiteral) (target : (Fin inputCount → Bool) → Bool) : Prop :=
   ∀ inputs : Fin inputCount → Bool, ∃ assignment : Nat → Bool,
     (∀ i : Fin inputCount, assignment i.val = inputs i) ∧
     program.Consistent assignment ∧
@@ -400,7 +400,7 @@ theorem modThree_insertNth_false {inputCount : Nat} (position : Fin (inputCount 
 
 /-- 固定一个输入为 `false`，程序在压缩后的输入上仍实现同一个 MOD₃ 判定。 -/
 theorem computes_restrictAt {inputCount : Nat} (program : GeneralProgram (inputCount + 1))
-    (position : Fin (inputCount + 1)) (residue : Fin 3) (output : Literal)
+    (position : Fin (inputCount + 1)) (residue : Fin 3) (output : WireLiteral)
     (computes : program.Computes output (modThree residue)) :
     (program.restrictAt position false).Computes
       (output.restrictAt position.val false) (modThree residue) := by
@@ -426,18 +426,18 @@ theorem computes_restrictAt {inputCount : Nat} (program : GeneralProgram (inputC
     rw [succValue, agrees (position.succAbove index)]
     simp [originalInputs]
   · exact program.consistent_restrictAt position false assignment consistent positionValue
-  · rw [Literal.evaluate_restrictAssignment position false assignment positionValue output, correct]
+  · rw [WireLiteral.evaluate_restrictAssignment position false assignment positionValue output, correct]
     simpa only [originalInputs] using modThree_insertNth_false position residue restrictedInputs
 
-namespace Literal
+namespace WireLiteral
 
 /-- 字面量取反。 -/
-def negate : Literal → Literal
+def negate : WireLiteral → WireLiteral
   | .constant value => .constant (!value)
   | .wire index negated => .wire index (!negated)
 
 /-- 把字面量中引用的第 0 根线替换为另一个字面量；其余线保持不变。 -/
-def substitute (literal base : Literal) : Literal :=
+def substitute (literal base : WireLiteral) : WireLiteral :=
   match literal with
   | .constant value => .constant value
   | .wire 0 negated => if negated then base.negate else base
@@ -446,22 +446,22 @@ def substitute (literal base : Literal) : Literal :=
 /-- 固定位置之外的线引用在限制后只做编号前移。 -/
 theorem restrictAt_wire_of_ne (index position : Nat) (negated value : Bool)
     (different : index ≠ position) :
-    (Literal.wire index negated).restrictAt position value =
+    (WireLiteral.wire index negated).restrictAt position value =
       if index < position then .wire index negated else .wire (index - 1) negated := by
-  simp [Literal.restrictAt, different]
+  simp [WireLiteral.restrictAt, different]
 
 /-- 取反字面量的求值等于求值后取反。 -/
-theorem evaluate_negate (literal : Literal) (assignment : Nat → Bool) :
+theorem evaluate_negate (literal : WireLiteral) (assignment : Nat → Bool) :
     (literal.negate).evaluate assignment = !literal.evaluate assignment := by
   cases literal with
-  | constant value => cases value <;> simp [Literal.negate, Literal.evaluate]
+  | constant value => cases value <;> simp [WireLiteral.negate, WireLiteral.evaluate]
   | wire index negated =>
       cases negated
-      · cases assignment index <;> simp [Literal.negate, Literal.evaluate]
-      · cases assignment index <;> simp [Literal.negate, Literal.evaluate]
+      · cases assignment index <;> simp [WireLiteral.negate, WireLiteral.evaluate]
+      · cases assignment index <;> simp [WireLiteral.negate, WireLiteral.evaluate]
 
 /-- 替换后的求值等于把第 0 根线换成基字面量取值后的求值。 -/
-theorem evaluate_substitute (literal base : Literal) (assignment : Nat → Bool) :
+theorem evaluate_substitute (literal base : WireLiteral) (assignment : Nat → Bool) :
     (literal.substitute base).evaluate assignment =
       literal.evaluate (fun index =>
         if index = 0 then base.evaluate assignment else assignment index) := by
@@ -471,73 +471,73 @@ theorem evaluate_substitute (literal base : Literal) (assignment : Nat → Bool)
       by_cases zero : index = 0
       · subst zero
         cases negated
-        · simp only [Literal.substitute]
-          simp [Literal.evaluate]
-        · simp only [Literal.substitute, if_true]
-          rw [Literal.evaluate_negate]
-          simp [Literal.evaluate]
-      · simp [Literal.substitute, zero, Literal.evaluate]
+        · simp only [WireLiteral.substitute]
+          simp [WireLiteral.evaluate]
+        · simp only [WireLiteral.substitute, if_true]
+          rw [WireLiteral.evaluate_negate]
+          simp [WireLiteral.evaluate]
+      · simp [WireLiteral.substitute, zero, WireLiteral.evaluate]
 
 /-- 只引用第 0 根线的字面量，取值只依赖赋值在第 0 根线的值。 -/
-theorem evaluate_congr_zero {literal : Literal} {left right : Nat → Bool}
+theorem evaluate_congr_zero {literal : WireLiteral} {left right : Nat → Bool}
     (zeroEqual : left 0 = right 0)
     (references : ∀ index ∈ literal.references, index = 0) :
     literal.evaluate left = literal.evaluate right := by
   cases literal with
   | constant value => rfl
   | wire index negated =>
-      have indexZero : index = 0 := references index (by simp [Literal.references])
+      have indexZero : index = 0 := references index (by simp [WireLiteral.references])
       subst indexZero
-      simp [Literal.evaluate, zeroEqual]
+      simp [WireLiteral.evaluate, zeroEqual]
 
 /-- 取反不改变引用集合。 -/
-theorem references_negate (literal : Literal) :
+theorem references_negate (literal : WireLiteral) :
     literal.negate.references = literal.references := by
-  cases literal <;> simp [Literal.negate, Literal.references]
+  cases literal <;> simp [WireLiteral.negate, WireLiteral.references]
 
 /-- 替换后的引用来自原字面量的非零线，或来自替代字面量。 -/
-theorem references_substitute {literal base : Literal} {index : Nat}
+theorem references_substitute {literal base : WireLiteral} {index : Nat}
     (member : index ∈ (literal.substitute base).references) :
     (index ∈ literal.references ∧ index ≠ 0) ∨ index ∈ base.references := by
   cases literal with
-  | constant value => simp [Literal.substitute, Literal.references] at member
+  | constant value => simp [WireLiteral.substitute, WireLiteral.references] at member
   | wire wireIndex negated =>
       by_cases zero : wireIndex = 0
       · subst zero
         cases negated
-        · have reduced : (Literal.wire 0 false).substitute base = base := rfl
+        · have reduced : (WireLiteral.wire 0 false).substitute base = base := rfl
           rw [reduced] at member
           exact Or.inr member
-        · have reduced : (Literal.wire 0 true).substitute base = base.negate := rfl
-          rw [reduced, Literal.references_negate] at member
+        · have reduced : (WireLiteral.wire 0 true).substitute base = base.negate := rfl
+          rw [reduced, WireLiteral.references_negate] at member
           exact Or.inr member
-      · simp [Literal.substitute, zero, Literal.references] at member ⊢
+      · simp [WireLiteral.substitute, zero, WireLiteral.references] at member ⊢
         exact Or.inl ⟨by simpa using member, by omega⟩
 
 /-- 任意一元布尔函数都等于某个只引用第 0 根线的字面量。 -/
 theorem exists_literal_of_unary (f : Bool → Bool) :
-    ∃ template : Literal, (∀ index ∈ template.references, index = 0) ∧
+    ∃ template : WireLiteral, (∀ index ∈ template.references, index = 0) ∧
       ∀ value, f value = template.evaluate (fun _ => value) := by
   cases falseValue : f false with
   | false =>
       cases trueValue : f true with
       | false =>
-          exact ⟨.constant false, by simp [Literal.references],
-            by intro value; cases value <;> simp [falseValue, trueValue, Literal.evaluate]⟩
+          exact ⟨.constant false, by simp [WireLiteral.references],
+            by intro value; cases value <;> simp [falseValue, trueValue, WireLiteral.evaluate]⟩
       | true =>
-          exact ⟨.wire 0 false, by simp [Literal.references],
-            by intro value; cases value <;> simp [falseValue, trueValue, Literal.evaluate]⟩
+          exact ⟨.wire 0 false, by simp [WireLiteral.references],
+            by intro value; cases value <;> simp [falseValue, trueValue, WireLiteral.evaluate]⟩
   | true =>
       cases trueValue : f true with
       | false =>
-          exact ⟨.wire 0 true, by simp [Literal.references],
-            by intro value; cases value <;> simp [falseValue, trueValue, Literal.evaluate]⟩
+          exact ⟨.wire 0 true, by simp [WireLiteral.references],
+            by intro value; cases value <;> simp [falseValue, trueValue, WireLiteral.evaluate]⟩
       | true =>
-          exact ⟨.constant true, by simp [Literal.references],
-            by intro value; cases value <;> simp [falseValue, trueValue, Literal.evaluate]⟩
+          exact ⟨.constant true, by simp [WireLiteral.references],
+            by intro value; cases value <;> simp [falseValue, trueValue, WireLiteral.evaluate]⟩
 
 /-- 把第 `position` 根线替换为给定字面量，其余线编号前移。 -/
-def substituteWire (literal : Literal) (position : Nat) (replacement : Literal) : Literal :=
+def substituteWire (literal : WireLiteral) (position : Nat) (replacement : WireLiteral) : WireLiteral :=
   match literal with
   | .constant value => .constant value
   | .wire index negated =>
@@ -546,49 +546,49 @@ def substituteWire (literal : Literal) (position : Nat) (replacement : Literal) 
       else .wire (index - 1) negated
 
 /-- 线替换后的引用来自原引用（按位置分段）或来自替代字面量。 -/
-theorem mem_references_substituteWire {literal : Literal} {position : Nat} {replacement : Literal}
+theorem mem_references_substituteWire {literal : WireLiteral} {position : Nat} {replacement : WireLiteral}
     {source : Nat} (member : source ∈ (literal.substituteWire position replacement).references) :
     (source ∈ literal.references ∧ source < position) ∨
       (source + 1 ∈ literal.references ∧ position < source + 1) ∨
       (source ∈ replacement.references ∧ position ∈ literal.references) := by
   cases literal with
   | constant value =>
-      simp [Literal.substituteWire, Literal.references] at member
+      simp [WireLiteral.substituteWire, WireLiteral.references] at member
   | wire index negated =>
       by_cases same : index = position
       · subst same
         cases negated
-        · have reduced : (Literal.wire index false).substituteWire index replacement =
-            replacement := by simp [Literal.substituteWire]
+        · have reduced : (WireLiteral.wire index false).substituteWire index replacement =
+            replacement := by simp [WireLiteral.substituteWire]
           rw [reduced] at member
-          exact Or.inr (Or.inr ⟨member, by simp [Literal.references]⟩)
-        · have reduced : (Literal.wire index true).substituteWire index replacement =
-            replacement.negate := by simp [Literal.substituteWire]
+          exact Or.inr (Or.inr ⟨member, by simp [WireLiteral.references]⟩)
+        · have reduced : (WireLiteral.wire index true).substituteWire index replacement =
+            replacement.negate := by simp [WireLiteral.substituteWire]
           rw [reduced] at member
-          rw [Literal.references_negate] at member
-          exact Or.inr (Or.inr ⟨member, by simp [Literal.references]⟩)
-      · simp only [Literal.substituteWire, if_neg same] at member
+          rw [WireLiteral.references_negate] at member
+          exact Or.inr (Or.inr ⟨member, by simp [WireLiteral.references]⟩)
+      · simp only [WireLiteral.substituteWire, if_neg same] at member
         by_cases below : index < position
         · simp only [if_pos below] at member
-          have sourceEq : source = index := by simpa [Literal.references] using member
-          exact Or.inl ⟨by simpa [Literal.references, sourceEq], by omega⟩
+          have sourceEq : source = index := by simpa [WireLiteral.references] using member
+          exact Or.inl ⟨by simpa [WireLiteral.references, sourceEq], by omega⟩
         · simp only [if_neg below] at member
           have sourceEq : source + 1 = index := by
-            have raw : source = index - 1 := by simpa [Literal.references] using member
+            have raw : source = index - 1 := by simpa [WireLiteral.references] using member
             omega
-          exact Or.inr (Or.inl ⟨by simpa [Literal.references, sourceEq], by omega⟩)
+          exact Or.inr (Or.inl ⟨by simpa [WireLiteral.references, sourceEq], by omega⟩)
 
 /-- 赋值在字面量引用的线上取值一致，则字面量取值一致。 -/
-theorem evaluate_congr {literal : Literal} (left right : Nat → Bool)
+theorem evaluate_congr {literal : WireLiteral} (left right : Nat → Bool)
     (agree : ∀ index ∈ literal.references, left index = right index) :
     literal.evaluate left = literal.evaluate right := by
   cases literal with
   | constant value => rfl
   | wire index negated =>
-      simp [Literal.evaluate, agree index (by simp [Literal.references])]
+      simp [WireLiteral.evaluate, agree index (by simp [WireLiteral.references])]
 
 /-- 线替换在压缩赋值下保持字面量取值。 -/
-theorem evaluate_substituteWire {literal : Literal} (position : Nat) (replacement : Literal)
+theorem evaluate_substituteWire {literal : WireLiteral} (position : Nat) (replacement : WireLiteral)
     (original compressed : Nat → Bool)
     (compress : ∀ index, compressed index =
         if index < position then original index else original (index + 1))
@@ -602,68 +602,68 @@ theorem evaluate_substituteWire {literal : Literal} (position : Nat) (replacemen
       by_cases same : index = position
       · subst same
         cases negated
-        · have reduced : (Literal.wire index false).substituteWire index replacement =
-            replacement := by simp [Literal.substituteWire]
-          have rhs : (Literal.wire index false).evaluate original = original index := rfl
+        · have reduced : (WireLiteral.wire index false).substituteWire index replacement =
+            replacement := by simp [WireLiteral.substituteWire]
+          have rhs : (WireLiteral.wire index false).evaluate original = original index := rfl
           rw [reduced, rhs]
-          exact (Literal.evaluate_congr (literal := replacement) (left := compressed)
+          exact (WireLiteral.evaluate_congr (literal := replacement) (left := compressed)
             (right := original)
             (fun source member => by
               rw [compress, if_pos (replacementBound source member)])).trans wireValue.symm
-        · have reduced : (Literal.wire index true).substituteWire index replacement =
-            replacement.negate := by simp [Literal.substituteWire]
-          have rhs : (Literal.wire index true).evaluate original = !(original index) := rfl
-          rw [reduced, rhs, Literal.evaluate_negate]
+        · have reduced : (WireLiteral.wire index true).substituteWire index replacement =
+            replacement.negate := by simp [WireLiteral.substituteWire]
+          have rhs : (WireLiteral.wire index true).evaluate original = !(original index) := rfl
+          rw [reduced, rhs, WireLiteral.evaluate_negate]
           refine congrArg Bool.not ?_
-          exact (Literal.evaluate_congr (literal := replacement) (left := compressed)
+          exact (WireLiteral.evaluate_congr (literal := replacement) (left := compressed)
             (right := original)
             (fun source member => by
               rw [compress, if_pos (replacementBound source member)])).trans wireValue.symm
-      · simp only [Literal.substituteWire, if_neg same]
+      · simp only [WireLiteral.substituteWire, if_neg same]
         by_cases below : index < position
-        · simp only [if_pos below, Literal.evaluate]
+        · simp only [if_pos below, WireLiteral.evaluate]
           rw [compress index, if_pos below]
-        · simp only [if_neg below, Literal.evaluate]
+        · simp only [if_neg below, WireLiteral.evaluate]
           rw [compress (index - 1), if_neg (by omega : ¬ index - 1 < position)]
           have : 1 ≤ index := by omega
           rw [Nat.sub_add_cancel this]
 
 /-- 线引用字面量的线编号；常量返回 0。 -/
-def wireIndex : Literal → Nat
+def wireIndex : WireLiteral → Nat
   | .constant _ => 0
   | .wire index _ => index
 
 /-- 字面量是否为线引用。 -/
-def isWire : Literal → Bool
+def isWire : WireLiteral → Bool
   | .constant _ => false
   | .wire _ _ => true
 
-theorem wireIndex_negate (literal : Literal) :
+theorem wireIndex_negate (literal : WireLiteral) :
     literal.negate.wireIndex = literal.wireIndex := by
-  cases literal <;> simp [Literal.negate, Literal.wireIndex]
+  cases literal <;> simp [WireLiteral.negate, WireLiteral.wireIndex]
 
 /-- 替换结果的线编号只依赖原线编号，不依赖极性。 -/
-theorem wireIndex_substituteWire (index position : Nat) (replacement : Literal) :
+theorem wireIndex_substituteWire (index position : Nat) (replacement : WireLiteral) :
     ∀ leftNegated rightNegated : Bool,
-      ((Literal.wire index leftNegated).substituteWire position replacement).wireIndex =
-        ((Literal.wire index rightNegated).substituteWire position replacement).wireIndex := by
+      ((WireLiteral.wire index leftNegated).substituteWire position replacement).wireIndex =
+        ((WireLiteral.wire index rightNegated).substituteWire position replacement).wireIndex := by
   intro leftNegated rightNegated
   by_cases atPosition : index = position
   · subst atPosition
     cases leftNegated <;> cases rightNegated <;>
-      simp [Literal.substituteWire, Literal.wireIndex_negate]
+      simp [WireLiteral.substituteWire, WireLiteral.wireIndex_negate]
   · by_cases below : index < position
-    · simp [Literal.substituteWire, atPosition, below, Literal.wireIndex]
-    · simp [Literal.substituteWire, atPosition, below, Literal.wireIndex]
+    · simp [WireLiteral.substituteWire, atPosition, below, WireLiteral.wireIndex]
+    · simp [WireLiteral.substituteWire, atPosition, below, WireLiteral.wireIndex]
 
-end Literal
+end WireLiteral
 
 namespace GeneralInstruction
 
 /-- 免费指令的输出恒等于某个字面量，且该字面量只引用指令自身的输入线。 -/
 theorem exists_literal_of_unpaid (instruction : GeneralInstruction)
     (unpaid : instruction.paid = false) :
-    ∃ literal : Literal, (∀ index ∈ literal.references, index ∈ instruction.references) ∧
+    ∃ literal : WireLiteral, (∀ index ∈ literal.references, index ∈ instruction.references) ∧
       ∀ assignment, instruction.evaluate assignment = literal.evaluate assignment := by
   obtain ⟨operation, left, right⟩ := instruction
   cases left with
@@ -671,78 +671,78 @@ theorem exists_literal_of_unpaid (instruction : GeneralInstruction)
       cases right with
       | constant constantRight =>
           exact ⟨.constant (operation.evaluate constantLeft constantRight),
-            by simp [GeneralInstruction.references, Literal.references],
+            by simp [GeneralInstruction.references, WireLiteral.references],
             by intro assignment; rfl⟩
       | wire index negated =>
           obtain ⟨template, templateReferences, templateCorrect⟩ :=
-            Literal.exists_literal_of_unary (fun value =>
+            WireLiteral.exists_literal_of_unary (fun value =>
               operation.evaluate constantLeft (if negated then !value else value))
           refine ⟨template.substitute (.wire index false), ?_, ?_⟩
           · intro source member
-            rcases Literal.references_substitute member with ⟨oldMember, nonzero⟩ | wireMember
+            rcases WireLiteral.references_substitute member with ⟨oldMember, nonzero⟩ | wireMember
             · have zeroValue : source = 0 := templateReferences source oldMember
               omega
-            · simp [GeneralInstruction.references, Literal.references] at wireMember ⊢
+            · simp [GeneralInstruction.references, WireLiteral.references] at wireMember ⊢
               exact wireMember
           · intro assignment
             show operation.evaluate constantLeft
-              (Literal.evaluate (.wire index negated) assignment) = _
+              (WireLiteral.evaluate (.wire index negated) assignment) = _
             have substituteValue :
                 (template.substitute (.wire index false)).evaluate assignment =
                   template.evaluate (fun _ => assignment index) := by
-              rw [Literal.evaluate_substitute]
-              exact Literal.evaluate_congr_zero (by simp [Literal.evaluate]) templateReferences
+              rw [WireLiteral.evaluate_substitute]
+              exact WireLiteral.evaluate_congr_zero (by simp [WireLiteral.evaluate]) templateReferences
             rw [substituteValue, ← templateCorrect]
-            simp [Literal.evaluate]
+            simp [WireLiteral.evaluate]
   | wire index leftNegated =>
       cases right with
       | constant constantRight =>
           obtain ⟨template, templateReferences, templateCorrect⟩ :=
-            Literal.exists_literal_of_unary (fun value =>
+            WireLiteral.exists_literal_of_unary (fun value =>
               operation.evaluate (if leftNegated then !value else value) constantRight)
           refine ⟨template.substitute (.wire index false), ?_, ?_⟩
           · intro source member
-            rcases Literal.references_substitute member with ⟨oldMember, nonzero⟩ | wireMember
+            rcases WireLiteral.references_substitute member with ⟨oldMember, nonzero⟩ | wireMember
             · have zeroValue : source = 0 := templateReferences source oldMember
               omega
-            · simp [GeneralInstruction.references, Literal.references] at wireMember ⊢
+            · simp [GeneralInstruction.references, WireLiteral.references] at wireMember ⊢
               exact wireMember
           · intro assignment
-            show operation.evaluate (Literal.evaluate (.wire index leftNegated) assignment)
+            show operation.evaluate (WireLiteral.evaluate (.wire index leftNegated) assignment)
               constantRight = _
             have substituteValue :
                 (template.substitute (.wire index false)).evaluate assignment =
                   template.evaluate (fun _ => assignment index) := by
-              rw [Literal.evaluate_substitute]
-              exact Literal.evaluate_congr_zero (by simp [Literal.evaluate]) templateReferences
+              rw [WireLiteral.evaluate_substitute]
+              exact WireLiteral.evaluate_congr_zero (by simp [WireLiteral.evaluate]) templateReferences
             rw [substituteValue, ← templateCorrect]
-            simp [Literal.evaluate]
+            simp [WireLiteral.evaluate]
       | wire rightIndex rightNegated =>
           have sameIndex : index = rightIndex := by
             simp [GeneralInstruction.paid, decide_eq_true_eq] at unpaid
             exact unpaid
           subst sameIndex
           obtain ⟨template, templateReferences, templateCorrect⟩ :=
-            Literal.exists_literal_of_unary (fun value =>
+            WireLiteral.exists_literal_of_unary (fun value =>
               operation.evaluate (if leftNegated then !value else value)
                 (if rightNegated then !value else value))
           refine ⟨template.substitute (.wire index false), ?_, ?_⟩
           · intro source member
-            rcases Literal.references_substitute member with ⟨oldMember, nonzero⟩ | wireMember
+            rcases WireLiteral.references_substitute member with ⟨oldMember, nonzero⟩ | wireMember
             · have zeroValue : source = 0 := templateReferences source oldMember
               omega
-            · simp [GeneralInstruction.references, Literal.references] at wireMember ⊢
+            · simp [GeneralInstruction.references, WireLiteral.references] at wireMember ⊢
               exact wireMember
           · intro assignment
-            show operation.evaluate (Literal.evaluate (.wire index leftNegated) assignment)
-              (Literal.evaluate (.wire index rightNegated) assignment) = _
+            show operation.evaluate (WireLiteral.evaluate (.wire index leftNegated) assignment)
+              (WireLiteral.evaluate (.wire index rightNegated) assignment) = _
             have substituteValue :
                 (template.substitute (.wire index false)).evaluate assignment =
                   template.evaluate (fun _ => assignment index) := by
-              rw [Literal.evaluate_substitute]
-              exact Literal.evaluate_congr_zero (by simp [Literal.evaluate]) templateReferences
+              rw [WireLiteral.evaluate_substitute]
+              exact WireLiteral.evaluate_congr_zero (by simp [WireLiteral.evaluate]) templateReferences
             rw [substituteValue, ← templateCorrect]
-            simp [Literal.evaluate]
+            simp [WireLiteral.evaluate]
 
 /-- 计费且未读取被固定位置的指令，限制后仍计费。 -/
 theorem paid_restrictAt_of_references_excluding (instruction : GeneralInstruction)
@@ -760,13 +760,13 @@ theorem paid_restrictAt_of_references_excluding (instruction : GeneralInstructio
       | wire rightIndex rightNegated =>
           simp only [GeneralInstruction.paid] at paid
           have distinct : leftIndex ≠ rightIndex := by simpa using paid
-          simp [GeneralInstruction.references, Literal.references, List.mem_append,
+          simp [GeneralInstruction.references, WireLiteral.references, List.mem_append,
             List.mem_singleton] at excluding
           have leftExcluding : leftIndex ≠ position := fun same => excluding.1 same.symm
           have rightExcluding : rightIndex ≠ position := fun same => excluding.2 same.symm
           simp only [GeneralInstruction.restrictAt,
-            Literal.restrictAt_wire_of_ne leftIndex position leftNegated value leftExcluding,
-            Literal.restrictAt_wire_of_ne rightIndex position rightNegated value rightExcluding,
+            WireLiteral.restrictAt_wire_of_ne leftIndex position leftNegated value leftExcluding,
+            WireLiteral.restrictAt_wire_of_ne rightIndex position rightNegated value rightExcluding,
             GeneralInstruction.paid]
           by_cases leftBelow : leftIndex < position
           · by_cases rightBelow : rightIndex < position
@@ -787,18 +787,18 @@ theorem not_paid_restrictAt_of_references (instruction : GeneralInstruction)
   obtain ⟨operation, left, right⟩ := instruction
   cases left with
   | constant constantLeft =>
-      simp [GeneralInstruction.paid, GeneralInstruction.restrictAt, Literal.restrictAt]
+      simp [GeneralInstruction.paid, GeneralInstruction.restrictAt, WireLiteral.restrictAt]
   | wire leftIndex leftNegated =>
       cases right with
       | constant constantRight =>
-          simp [GeneralInstruction.paid, GeneralInstruction.restrictAt, Literal.restrictAt]
+          simp [GeneralInstruction.paid, GeneralInstruction.restrictAt, WireLiteral.restrictAt]
       | wire rightIndex rightNegated =>
-          simp only [GeneralInstruction.references, Literal.references, List.mem_append,
+          simp only [GeneralInstruction.references, WireLiteral.references, List.mem_append,
             List.mem_singleton] at reading
           obtain leftSame | rightSame := reading
-          · simp [GeneralInstruction.restrictAt, Literal.restrictAt, leftSame,
+          · simp [GeneralInstruction.restrictAt, WireLiteral.restrictAt, leftSame,
               GeneralInstruction.paid]
-          · simp [GeneralInstruction.restrictAt, Literal.restrictAt, rightSame,
+          · simp [GeneralInstruction.restrictAt, WireLiteral.restrictAt, rightSame,
               GeneralInstruction.paid]
 
 /-- 计费当且仅当两个字面量都是线引用且线编号不同。 -/
@@ -809,18 +809,18 @@ theorem paid_iff (instruction : GeneralInstruction) :
   | mk operation left right =>
       cases left with
       | constant constantLeft =>
-          cases right <;> simp [GeneralInstruction.paid, Literal.isWire, Literal.wireIndex]
+          cases right <;> simp [GeneralInstruction.paid, WireLiteral.isWire, WireLiteral.wireIndex]
       | wire leftIndex leftNegated =>
           cases right with
           | constant constantRight =>
-              simp [GeneralInstruction.paid, Literal.isWire, Literal.wireIndex]
+              simp [GeneralInstruction.paid, WireLiteral.isWire, WireLiteral.wireIndex]
           | wire rightIndex rightNegated =>
               show decide (leftIndex ≠ rightIndex) =
                 (true && true && decide (leftIndex ≠ rightIndex))
               simp
 
 /-- 对指令的两个字面量同时做线替换。 -/
-def substituteWire (instruction : GeneralInstruction) (position : Nat) (replacement : Literal) :
+def substituteWire (instruction : GeneralInstruction) (position : Nat) (replacement : WireLiteral) :
     GeneralInstruction :=
   { operation := instruction.operation
     left := instruction.left.substituteWire position replacement
@@ -828,7 +828,7 @@ def substituteWire (instruction : GeneralInstruction) (position : Nat) (replacem
 
 /-- 线替换后的引用。 -/
 theorem mem_references_substituteWire {instruction : GeneralInstruction} {position : Nat}
-    {replacement : Literal} {source : Nat}
+    {replacement : WireLiteral} {source : Nat}
     (member : source ∈ (instruction.substituteWire position replacement).references) :
     (source ∈ instruction.references ∧ source < position) ∨
       (source + 1 ∈ instruction.references ∧ position < source + 1) ∨
@@ -836,12 +836,12 @@ theorem mem_references_substituteWire {instruction : GeneralInstruction} {positi
   simp only [GeneralInstruction.references, GeneralInstruction.substituteWire,
     List.mem_append] at member ⊢
   rcases member with leftMember | rightMember
-  · rcases Literal.mem_references_substituteWire leftMember with
+  · rcases WireLiteral.mem_references_substituteWire leftMember with
       ⟨oldMember, below⟩ | ⟨oldMember, above⟩ | ⟨oldMember, reading⟩
     · exact Or.inl ⟨Or.inl oldMember, below⟩
     · exact Or.inr (Or.inl ⟨Or.inl oldMember, above⟩)
     · exact Or.inr (Or.inr ⟨oldMember, Or.inl reading⟩)
-  · rcases Literal.mem_references_substituteWire rightMember with
+  · rcases WireLiteral.mem_references_substituteWire rightMember with
       ⟨oldMember, below⟩ | ⟨oldMember, above⟩ | ⟨oldMember, reading⟩
     · exact Or.inl ⟨Or.inr oldMember, below⟩
     · exact Or.inr (Or.inl ⟨Or.inr oldMember, above⟩)
@@ -849,7 +849,7 @@ theorem mem_references_substituteWire {instruction : GeneralInstruction} {positi
 
 /-- 线替换不会把免费门变成计费门。 -/
 theorem paid_substituteWire {instruction : GeneralInstruction} {position : Nat}
-    {replacement : Literal}
+    {replacement : WireLiteral}
     (paidRestricted : (instruction.substituteWire position replacement).paid = true) :
     instruction.paid = true := by
   rw [GeneralInstruction.paid_iff] at paidRestricted ⊢
@@ -858,28 +858,28 @@ theorem paid_substituteWire {instruction : GeneralInstruction} {position : Nat}
   obtain ⟨operation, left, right⟩ := instruction
   cases left with
   | constant constantLeft =>
-      simp [GeneralInstruction.substituteWire, Literal.substituteWire, Literal.isWire]
+      simp [GeneralInstruction.substituteWire, WireLiteral.substituteWire, WireLiteral.isWire]
         at leftIsWire
   | wire leftIndex leftNegated =>
       cases right with
       | constant constantRight =>
-          simp [GeneralInstruction.substituteWire, Literal.substituteWire, Literal.isWire]
+          simp [GeneralInstruction.substituteWire, WireLiteral.substituteWire, WireLiteral.isWire]
             at rightIsWire
       | wire rightIndex rightNegated =>
           unfold GeneralInstruction.substituteWire at indexDistinct
           simp only [GeneralInstruction.left, GeneralInstruction.right] at indexDistinct
           refine ⟨?_, ?_, ?_⟩
-          · simp [Literal.isWire]
-          · simp [Literal.isWire]
+          · simp [WireLiteral.isWire]
+          · simp [WireLiteral.isWire]
           · rw [decide_eq_true_eq]
             by_cases same : leftIndex = rightIndex
             · subst same
               have merge :
-                  ((Literal.wire leftIndex leftNegated).substituteWire position
+                  ((WireLiteral.wire leftIndex leftNegated).substituteWire position
                     replacement).wireIndex =
-                    ((Literal.wire leftIndex rightNegated).substituteWire position
+                    ((WireLiteral.wire leftIndex rightNegated).substituteWire position
                       replacement).wireIndex :=
-                Literal.wireIndex_substituteWire leftIndex position replacement leftNegated
+                WireLiteral.wireIndex_substituteWire leftIndex position replacement leftNegated
                   rightNegated
               rw [merge] at indexDistinct
               simp at indexDistinct
@@ -887,7 +887,7 @@ theorem paid_substituteWire {instruction : GeneralInstruction} {position : Nat}
 
 /-- 线替换在压缩赋值下保持指令取值。 -/
 theorem evaluate_substituteWire {instruction : GeneralInstruction} {position : Nat}
-    {replacement : Literal} (original compressed : Nat → Bool)
+    {replacement : WireLiteral} (original compressed : Nat → Bool)
     (compress : ∀ index, compressed index =
         if index < position then original index else original (index + 1))
     (wireValue : original position = replacement.evaluate original)
@@ -898,9 +898,9 @@ theorem evaluate_substituteWire {instruction : GeneralInstruction} {position : N
   show operation.evaluate
       ((left.substituteWire position replacement).evaluate compressed)
       ((right.substituteWire position replacement).evaluate compressed) = _
-  rw [Literal.evaluate_substituteWire (literal := left) position replacement original compressed
+  rw [WireLiteral.evaluate_substituteWire (literal := left) position replacement original compressed
       compress wireValue replacementBound,
-    Literal.evaluate_substituteWire (literal := right) position replacement original compressed
+    WireLiteral.evaluate_substituteWire (literal := right) position replacement original compressed
       compress wireValue replacementBound]
   rfl
 
@@ -912,9 +912,9 @@ theorem evaluate_congr {instruction : GeneralInstruction} (left right : Nat → 
   show operation.evaluate (literalLeft.evaluate left) (literalRight.evaluate left) =
     operation.evaluate (literalLeft.evaluate right) (literalRight.evaluate right)
   simp only [GeneralInstruction.references] at agree
-  rw [Literal.evaluate_congr (literal := literalLeft) (left := left) (right := right)
+  rw [WireLiteral.evaluate_congr (literal := literalLeft) (left := left) (right := right)
       (fun source member => agree source (List.mem_append.mpr (Or.inl member))),
-    Literal.evaluate_congr (literal := literalRight) (left := left) (right := right)
+    WireLiteral.evaluate_congr (literal := literalRight) (left := left) (right := right)
       (fun source member => agree source (List.mem_append.mpr (Or.inr member)))]
 
 end GeneralInstruction
@@ -995,7 +995,7 @@ namespace GeneralProgram
 variable {inputCount : Nat}
 
 /-- 删去第 `gateIndex` 条指令的输出线，用给定字面量替代其引用；后续线编号前移。 -/
-def eliminateGate (program : GeneralProgram inputCount) (gateIndex : Nat) (replacement : Literal)
+def eliminateGate (program : GeneralProgram inputCount) (gateIndex : Nat) (replacement : WireLiteral)
     (replacementBound : ∀ index ∈ replacement.references, index < inputCount + gateIndex) :
     GeneralProgram inputCount where
   instructions := program.instructions.take gateIndex ++
@@ -1058,7 +1058,7 @@ def eliminateGate (program : GeneralProgram inputCount) (gateIndex : Nat) (repla
 
 /-- 线删除不会增加计费门数。 -/
 theorem cost_eliminateGate_le (program : GeneralProgram inputCount) (gateIndex : Nat)
-    (replacement : Literal)
+    (replacement : WireLiteral)
     (replacementBound : ∀ index ∈ replacement.references, index < inputCount + gateIndex) :
     (program.eliminateGate gateIndex replacement replacementBound).cost ≤ program.cost := by
   unfold GeneralProgram.cost GeneralProgram.eliminateGate
@@ -1129,7 +1129,7 @@ theorem cost_eliminateGate_le (program : GeneralProgram inputCount) (gateIndex :
 /-- 原程序的一致赋值在压缩线号后仍与删门后的程序一致。 -/
 theorem consistent_eliminateGate (program : GeneralProgram inputCount) {gateIndex : Nat}
     (gateIndexBound : gateIndex < program.instructions.length)
-    (replacement : Literal)
+    (replacement : WireLiteral)
     (replacementBound : ∀ index ∈ replacement.references, index < inputCount + gateIndex)
     (assignment : Nat → Bool) (consistent : program.Consistent assignment)
     (wireValue : assignment (inputCount + gateIndex) = replacement.evaluate assignment) :
@@ -1199,9 +1199,9 @@ theorem consistent_eliminateGate (program : GeneralProgram inputCount) {gateInde
 /-- 删去一个免费门并保持输出字面量语义。 -/
 theorem computes_eliminateGate (program : GeneralProgram inputCount) {gateIndex : Nat}
     (gateIndexBound : gateIndex < program.instructions.length)
-    (replacement : Literal)
+    (replacement : WireLiteral)
     (replacementBound : ∀ index ∈ replacement.references, index < inputCount + gateIndex)
-    (output : Literal) {target : (Fin inputCount → Bool) → Bool}
+    (output : WireLiteral) {target : (Fin inputCount → Bool) → Bool}
     (computes : program.Computes output target)
     (wireValue : ∀ assignment, program.Consistent assignment →
         assignment (inputCount + gateIndex) = replacement.evaluate assignment) :
@@ -1217,7 +1217,7 @@ theorem computes_eliminateGate (program : GeneralProgram inputCount) {gateIndex 
     rw [wireCompress_apply, if_pos below, agrees index]
   · exact program.consistent_eliminateGate gateIndexBound replacement replacementBound
       assignment consistent (wireValue assignment consistent)
-  · rw [Literal.evaluate_substituteWire (literal := output) (inputCount + gateIndex) replacement
+  · rw [WireLiteral.evaluate_substituteWire (literal := output) (inputCount + gateIndex) replacement
       assignment (wireCompress (inputCount + gateIndex) assignment)
       (wireCompress_apply (inputCount + gateIndex) assignment)
       (wireValue assignment consistent) replacementBound]
@@ -1233,18 +1233,18 @@ theorem exists_get_eq {list : List GeneralInstruction} {instruction : GeneralIns
   exact ⟨index, getEquality⟩
 
 /-- 任意程序可归一化为全计费程序：代价不增，实现的函数不变。 -/
-theorem normalize (program : GeneralProgram inputCount) (output : Literal)
+theorem normalize (program : GeneralProgram inputCount) (output : WireLiteral)
     (target : (Fin inputCount → Bool) → Bool)
     (computes : program.Computes output target) :
-    ∃ (normalized : GeneralProgram inputCount) (normalizedOutput : Literal),
+    ∃ (normalized : GeneralProgram inputCount) (normalizedOutput : WireLiteral),
       (∀ instruction ∈ normalized.instructions, instruction.paid = true) ∧
         normalized.cost ≤ program.cost ∧
         normalized.Computes normalizedOutput target := by
-  have key : ∀ (length : Nat) (source : GeneralProgram inputCount) (sourceOutput : Literal)
+  have key : ∀ (length : Nat) (source : GeneralProgram inputCount) (sourceOutput : WireLiteral)
       (sourceTarget : (Fin inputCount → Bool) → Bool),
       source.instructions.length = length →
       source.Computes sourceOutput sourceTarget →
-      ∃ (normalized : GeneralProgram inputCount) (normalizedOutput : Literal),
+      ∃ (normalized : GeneralProgram inputCount) (normalizedOutput : WireLiteral),
         (∀ instruction ∈ normalized.instructions, instruction.paid = true) ∧
           normalized.cost ≤ source.cost ∧
           normalized.Computes normalizedOutput sourceTarget := by
