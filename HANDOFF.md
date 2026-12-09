@@ -102,20 +102,32 @@ def GeneralProgram.Computes ... : Prop :=
 ## 待办（按优先级）
 
 1. AC⁰ 随机限制 / Switching Lemma（`ParityAC0.lean` 仍是桩）。
-   已完成四块底座：
+   已完成底座：
    - `Ac0Formula.lean`：无界扇入公式语法、深度/规模/输入集合、限制化简与求值一致性；
    - `CnfDnfDecisionTree.lean`：DNF 限制、判定树、规范判定树 `canonicalTree`（燃料式定义）、
      正确性 `canonicalTree_correct`、高度上界 `canonicalTree_height_le`；
    - `DecisionTreeNormalForm.lean`：高度 `t` 的判定树 ⇒ 宽度 `t` 的 DNF `toDnf` 与 CNF `toCnf`；
    - `SwitchingLemmaSetup.lean`：`RandomRestriction`（自由集 + 全变量固定值，无证明负担）、
-     限制求值、坏限制 `Dnf.IsBad`、路径提取 `DecisionTree.findPath` 及长度/存在性引理。
+     限制求值、坏限制 `Dnf.IsBad`、路径提取 `DecisionTree.findPath` 及长度/存在性引理；
+   - `SwitchingLemmaLiveTerms.lean`：`Term.FalsifiedBy`、`firstLive`（首个未否证项）、
+     自由文字表 `freeWithPositions`（文字 + 原始位置）及其化简对应；
+   - `SwitchingLemmaFullTree.lean`：**全查询规范判定树** `fullTree`（每项全部文字依次查询，
+     否证分支进入死链并接上后续 DNF），语义正确性 `fullTree_evaluate`；
+   - `SwitchingLemmaFullTreeQueries.lean`：查询变量集合 `Queries`、`AllFreeUnder`、
+     `fullTreeAux_queries_free`（只查询限制下的自由变量）；
+   - `SwitchingLemmaFullTreeNodup.lean`：`Separated` 结构条件、`fullTree_nodup_path`
+     （路径变量两两不同）、`graft_*_queries_avoid`；
+   - `SwitchingLemmaFullTreeChunks.lean`：`updateAll` 与 `findPath` 的**块分解**
+     （前 `|T|` 个条目恰为项的全部文字，其后进入按块赋值限制的后续 DNF 树）；
+   - `SwitchingLemmaComposition.lean`：限制复合律 `Dnf.restrictAt_restrictAt`。
    下一步：
-   a) ~~路径变量都在 `ρ.free` 中且两两不同~~（已完成：`path_variables_free`、`path_variables_nodup`）；
+   a) ~~路径变量都在 `ρ.free` 中且两两不同~~（已完成：`path_variables_free`、`path_variables_nodup`；
+      全查询树版本见 `fullTree_nodup_path` + `fullTreeAux_queries_free`）；
    b) ~~限制族基数 `|{ρ | freeCount ρ = ℓ}| = C(n,ℓ)·2^n`~~（已完成：
       `card_restrictionFamily`；像限制 `RandomRestriction.image` 的自由数见 `freeCount_image`）；
-   c) Razborov/Beame 编码：坏限制 ↦（把路径变量固定为满足值的像限制，位置/取值建议），
-      证明单射并做二项式比值估计，得到坏限制比例 `< (C σ w)^d`；
-      建议先把路径按“同一首项”分块，建议值编码为 `Fin w × Bool`（项内位置 + 路径取值）；
+   c) Razborov/Beame 编码：坏限制 ↦（把路径变量固定为满足值的像限制，位置/取值/块尾建议），
+      证明单射并做二项式比值估计，得到坏限制比例 `< (4w)^d` 型界；
+      建议按块（项）分组，建议值编码为 `位置 < w × 路径取值 × 块尾位`（每步 4w 种）；
    d) 公式逐层降深并套用宽度下界。
 2. 其他包剩余 Phase 1 桩：Query `BakerGillSolovay`/`GroverBBBV`；SpaceTime `TimeSpaceTradeoff`；
    Algebraic `MorgensternFFT`/`NisanVBP`/`MatrixMultiplication`；Interactive `BLRTest`/`PCP`；
