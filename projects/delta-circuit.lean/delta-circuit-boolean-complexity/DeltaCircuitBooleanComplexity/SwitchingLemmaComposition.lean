@@ -17,6 +17,29 @@ def Restriction.combine {inputCount : Nat}
     | some value => some value
     | none => first index
 
+/-- 合并与单点更新交换。 -/
+theorem combine_update {inputCount : Nat} (first second : Fin inputCount → Option Bool)
+    (index : Fin inputCount) (value : Bool) :
+    Restriction.combine first (Function.update second index (some value)) =
+      Function.update (Restriction.combine first second) index (some value) := by
+  funext other
+  by_cases same : other = index
+  · subst same
+    simp [Restriction.combine]
+  · simp only [Restriction.combine, Function.update_of_ne same]
+
+/-- 逐段更新与合并交换。 -/
+theorem combine_updateAll {inputCount : Nat} (first : Fin inputCount → Option Bool)
+    (second : Fin inputCount → Option Bool) (chunk : List (Fin inputCount × Bool)) :
+    Restriction.combine first (DecisionTree.updateAll second chunk) =
+      DecisionTree.updateAll (Restriction.combine first second) chunk := by
+  induction chunk generalizing second with
+  | nil => rfl
+  | cons entry rest inductionHypothesis =>
+      rw [DecisionTree.updateAll_cons, DecisionTree.updateAll_cons,
+        inductionHypothesis (Function.update second entry.1 (some entry.2)),
+        combine_update first second entry.1 entry.2]
+
 namespace Term
 
 variable {inputCount : Nat}
