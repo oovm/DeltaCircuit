@@ -21,7 +21,6 @@ namespace DeltaCircuit.BooleanComplexity
 structure RandomRestriction (inputCount : Nat) where
   free : Finset (Fin inputCount)
   fixedValue : Fin inputCount → Bool
-  deriving Fintype
 
 namespace RandomRestriction
 
