@@ -123,6 +123,33 @@ theorem restrictAt_none_iff_falsifiedBy (restriction : Fin inputCount → Option
             rw [falsifiedBy_cons_eq_true_iff, literalFalsified]
             exact ⟨fun _ => Or.inl rfl, fun _ => rfl⟩
 
+/-- 首文字被固定为其反值时，项被否证。 -/
+theorem falsifiedBy_cons_of_fixed (restriction : Fin inputCount → Option Bool)
+    (literal : Literal inputCount) (rest : Term inputCount)
+    (fixed : restriction literal.index = some (!literal.value)) :
+    FalsifiedBy restriction (literal :: rest) := by
+  rw [FalsifiedBy, falsifiedBy_cons_eq_true_iff]
+  left
+  rw [fixed]
+  simp
+
+/-- 尾部被否证时整项被否证。 -/
+theorem falsifiedBy_cons_of_tail {restriction : Fin inputCount → Option Bool}
+    {head : Literal inputCount} {tail : Term inputCount}
+    (falsified : FalsifiedBy restriction tail) :
+    FalsifiedBy restriction (head :: tail) := by
+  rw [FalsifiedBy, falsifiedBy_cons_eq_true_iff]
+  exact Or.inr falsified
+
+/-- 否证在限制加强（更多变量被固定）下保持。 -/
+theorem falsifiedBy_mono {first second : Fin inputCount → Option Bool}
+    (strengthens : ∀ index value, first index = some value → second index = some value)
+    {term : Term inputCount} (falsified : FalsifiedBy first term) :
+    FalsifiedBy second term := by
+  simp only [FalsifiedBy, falsifiedBy_eq_true_iff] at falsified ⊢
+  obtain ⟨literal, member, fixed⟩ := falsified
+  exact ⟨literal, member, strengthens literal.index (!literal.value) fixed⟩
+
 /-- 未被否证的项化简成功。 -/
 theorem restrictAt_some_of_not_falsified (restriction : Fin inputCount → Option Bool)
     (term : Term inputCount) (notFalsified : ¬ FalsifiedBy restriction term) :
