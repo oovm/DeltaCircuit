@@ -371,9 +371,10 @@ theorem consistent_restrictAt {inputCount : Nat} (program : GeneralProgram (inpu
 
 end GeneralProgram
 
-/-- 程序在输出字面量上实现目标函数。 -/
+/-- 程序在输出字面量上实现目标函数；输出字面量的引用必须都是合法线号。 -/
 def GeneralProgram.Computes {inputCount : Nat} (program : GeneralProgram inputCount)
     (output : WireLiteral) (target : (Fin inputCount → Bool) → Bool) : Prop :=
+  (∀ index ∈ output.references, index < inputCount + program.instructions.length) ∧
   ∀ inputs : Fin inputCount → Bool, ∃ assignment : Nat → Bool,
     (∀ i : Fin inputCount, assignment i.val = inputs i) ∧
     program.Consistent assignment ∧
@@ -404,30 +405,44 @@ theorem computes_restrictAt {inputCount : Nat} (program : GeneralProgram (inputC
     (computes : program.Computes output (modThree residue)) :
     (program.restrictAt position false).Computes
       (output.restrictAt position.val false) (modThree residue) := by
-  intro restrictedInputs
-  let originalInputs : Fin (inputCount + 1) → Bool :=
-    Fin.insertNth position false restrictedInputs
-  obtain ⟨assignment, agrees, consistent, correct⟩ := computes originalInputs
-  have positionValue : assignment position.val = false := by
-    simpa [originalInputs] using agrees position
-  refine ⟨restrictAssignment position assignment, ?_, ?_, ?_⟩
-  · intro index
-    have succValue : restrictAssignment position assignment index.val =
-        assignment (position.succAbove index).val := by
-      by_cases below : index.val < position.val
-      · have castBelow : Fin.castSucc index < position := below
-        rw [restrictAssignment_of_lt position assignment below,
-          Fin.succAbove_of_castSucc_lt position index castBelow]
-        rfl
-      · have notCastBelow : ¬ Fin.castSucc index < position := below
-        unfold Fin.succAbove
-        rw [if_neg notCastBelow]
-        simp [restrictAssignment, below]
-    rw [succValue, agrees (position.succAbove index)]
-    simp [originalInputs]
-  · exact program.consistent_restrictAt position false assignment consistent positionValue
-  · rw [WireLiteral.evaluate_restrictAssignment position false assignment positionValue output, correct]
-    simpa only [originalInputs] using modThree_insertNth_false position residue restrictedInputs
+  refine ⟨?_, ?_⟩
+  · intro source member
+    have lengthEq : (program.restrictAt position false).instructions.length =
+        program.instructions.length := by
+      simp [GeneralProgram.restrictAt]
+    rw [lengthEq]
+    obtain (⟨oldMember, below⟩ | ⟨oldMember, above⟩) :=
+      WireLiteral.mem_references_restrictAt member
+    · have oldBound := computes.1 source oldMember
+      have positionBound := position.isLt
+      omega
+    · have oldBound := computes.1 (source + 1) oldMember
+      have positionBound := position.isLt
+      omega
+  · intro restrictedInputs
+    let originalInputs : Fin (inputCount + 1) → Bool :=
+      Fin.insertNth position false restrictedInputs
+    obtain ⟨assignment, agrees, consistent, correct⟩ := computes.2 originalInputs
+    have positionValue : assignment position.val = false := by
+      simpa [originalInputs] using agrees position
+    refine ⟨restrictAssignment position assignment, ?_, ?_, ?_⟩
+    · intro index
+      have succValue : restrictAssignment position assignment index.val =
+          assignment (position.succAbove index).val := by
+        by_cases below : index.val < position.val
+        · have castBelow : Fin.castSucc index < position := below
+          rw [restrictAssignment_of_lt position assignment below,
+            Fin.succAbove_of_castSucc_lt position index castBelow]
+          rfl
+        · have notCastBelow : ¬ Fin.castSucc index < position := below
+          unfold Fin.succAbove
+          rw [if_neg notCastBelow]
+          simp [restrictAssignment, below]
+      rw [succValue, agrees (position.succAbove index)]
+      simp [originalInputs]
+    · exact program.consistent_restrictAt position false assignment consistent positionValue
+    · rw [WireLiteral.evaluate_restrictAssignment position false assignment positionValue output, correct]
+      simpa only [originalInputs] using modThree_insertNth_false position residue restrictedInputs
 
 namespace WireLiteral
 
@@ -1207,21 +1222,39 @@ theorem computes_eliminateGate (program : GeneralProgram inputCount) {gateIndex 
         assignment (inputCount + gateIndex) = replacement.evaluate assignment) :
     (program.eliminateGate gateIndex replacement replacementBound).Computes
       (output.substituteWire (inputCount + gateIndex) replacement) target := by
-  intro inputs
-  obtain ⟨assignment, agrees, consistent, correct⟩ := computes inputs
-  refine ⟨wireCompress (inputCount + gateIndex) assignment, ?_, ?_, ?_⟩
-  · intro index
-    have below : index.val < inputCount + gateIndex := by
-      have bound := index.isLt
+  refine ⟨?_, ?_⟩
+  · intro source member
+    have lengthEq : (program.eliminateGate gateIndex replacement replacementBound).instructions.length =
+        gateIndex + (program.instructions.length - (gateIndex + 1)) := by
+      show (program.instructions.take gateIndex ++
+          (program.instructions.drop (gateIndex + 1)).map
+            (fun instruction => instruction.substituteWire (inputCount + gateIndex) replacement)).length = _
+      rw [List.length_append, List.length_map, List.length_take, List.length_drop]
       omega
-    rw [wireCompress_apply, if_pos below, agrees index]
-  · exact program.consistent_eliminateGate gateIndexBound replacement replacementBound
-      assignment consistent (wireValue assignment consistent)
-  · rw [WireLiteral.evaluate_substituteWire (literal := output) (inputCount + gateIndex) replacement
-      assignment (wireCompress (inputCount + gateIndex) assignment)
-      (wireCompress_apply (inputCount + gateIndex) assignment)
-      (wireValue assignment consistent) replacementBound]
-    exact correct
+    rw [lengthEq]
+    obtain (⟨oldMember, below⟩ | ⟨oldMember, above⟩ | ⟨oldMember, reading⟩) :=
+      WireLiteral.mem_references_substituteWire member
+    · have oldBound := computes.1 source oldMember
+      omega
+    · have oldBound := computes.1 (source + 1) oldMember
+      omega
+    · have bound := replacementBound source oldMember
+      omega
+  · intro inputs
+    obtain ⟨assignment, agrees, consistent, correct⟩ := computes.2 inputs
+    refine ⟨wireCompress (inputCount + gateIndex) assignment, ?_, ?_, ?_⟩
+    · intro index
+      have below : index.val < inputCount + gateIndex := by
+        have bound := index.isLt
+        omega
+      rw [wireCompress_apply, if_pos below, agrees index]
+    · exact program.consistent_eliminateGate gateIndexBound replacement replacementBound
+        assignment consistent (wireValue assignment consistent)
+    · rw [WireLiteral.evaluate_substituteWire (literal := output) (inputCount + gateIndex) replacement
+        assignment (wireCompress (inputCount + gateIndex) assignment)
+        (wireCompress_apply (inputCount + gateIndex) assignment)
+        (wireValue assignment consistent) replacementBound]
+      exact correct
 
 /-- 列表中的元素出现在某个下标处。 -/
 theorem exists_get_eq {list : List GeneralInstruction} {instruction : GeneralInstruction}
