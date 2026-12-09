@@ -69,11 +69,6 @@ theorem restrict_evaluate (restriction : RandomRestriction inputCount)
     (restrict restriction dnf).evaluate values = dnf.evaluate (restriction.extend values) := by
   rw [restrict, evaluate_restrictAt, RandomRestriction.extend_asFunction]
 
-/-- 坏限制：限制后的规范判定树高度至少为 `depth`。 -/
-def IsBad (restriction : RandomRestriction inputCount) (dnf : Dnf inputCount)
-    (depth : Nat) : Prop :=
-  depth ≤ (canonicalTree (restrict restriction dnf)).height
-
 end Dnf
 
 namespace DecisionTree
@@ -156,16 +151,6 @@ theorem findPath_isSome_of_height_ge (fuel : Nat) :
                   have someOne := inductionHypothesis oneBranch oneDeep
                   rw [oneFound] at someOne
                   simp at someOne
-
-/-- 坏限制给出长度恰为 `depth` 的规范树路径。 -/
-theorem exists_findPath_of_isBad (restriction : RandomRestriction inputCount)
-    (dnf : Dnf inputCount) (depth : Nat) (bad : dnf.IsBad restriction depth) :
-    ∃ path : List (Fin inputCount × Bool),
-      findPath depth (Dnf.canonicalTree (Dnf.restrict restriction dnf)) = some path := by
-  unfold Dnf.IsBad at bad
-  have somePath := findPath_isSome_of_height_ge depth
-    (Dnf.canonicalTree (Dnf.restrict restriction dnf)) bad
-  exact Option.isSome_iff_exists.mp somePath
 
 end DecisionTree
 

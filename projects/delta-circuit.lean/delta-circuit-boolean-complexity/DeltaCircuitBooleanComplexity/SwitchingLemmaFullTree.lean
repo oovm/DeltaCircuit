@@ -204,4 +204,31 @@ theorem fullTree_evaluate (dnf : Dnf inputCount)
 
 end DecisionTree
 
+namespace Dnf
+
+variable {inputCount : Nat}
+
+/-- 坏限制：限制后的全查询树高度至少为 `depth`。 -/
+def IsBad (restriction : RandomRestriction inputCount) (dnf : Dnf inputCount)
+    (depth : Nat) : Prop :=
+  depth ≤ (DecisionTree.fullTree (restrict restriction dnf)).height
+
+end Dnf
+
+namespace DecisionTree
+
+variable {inputCount : Nat}
+
+/-- 坏限制给出长度恰为 `depth` 的全查询树路径。 -/
+theorem exists_findPath_of_isBad (restriction : RandomRestriction inputCount)
+    (dnf : Dnf inputCount) (depth : Nat) (bad : dnf.IsBad restriction depth) :
+    ∃ path : List (Fin inputCount × Bool),
+      findPath depth (fullTree (Dnf.restrict restriction dnf)) = some path := by
+  unfold Dnf.IsBad at bad
+  have somePath := findPath_isSome_of_height_ge depth
+    (fullTree (Dnf.restrict restriction dnf)) bad
+  exact Option.isSome_iff_exists.mp somePath
+
+end DecisionTree
+
 end DeltaCircuit.BooleanComplexity
