@@ -91,8 +91,8 @@ def graft (fuel : Nat) (path : Fin inputCount → Option Bool) :
   | .leaf true, _ => .leaf true
   | .leaf false, rest => fullTreeAux fuel (Dnf.restrictAt path rest)
   | .node index zero one, rest =>
-      .node index (graft fuel (Function.update path index false) zero rest)
-                  (graft fuel (Function.update path index true) one rest)
+      .node index (graft fuel (Function.update path index (some false)) zero rest)
+                  (graft fuel (Function.update path index (some true)) one rest)
 
 /-- 全查询规范判定树（燃料式）。 -/
 def fullTreeAux : Nat → Dnf inputCount → DecisionTree inputCount
@@ -140,7 +140,7 @@ theorem graft_evaluate (fuel : Nat)
       by_cases branching : values index
       · rw [if_pos branching]
         have consistentTrue :
-            ∀ other value, Function.update path index true other = some value →
+            ∀ other value, Function.update path index (some true) other = some value →
               values other = value := by
           intro other value marked
           by_cases same : other = index
@@ -151,11 +151,11 @@ theorem graft_evaluate (fuel : Nat)
             exact branching
           · rw [Function.update_of_ne same] at marked
             exact consistent other value marked
-        rw [oneHypothesis rest (Function.update path index true) values enough consistentTrue]
+        rw [oneHypothesis rest (Function.update path index (some true)) values enough consistentTrue]
         simp [branching]
       · rw [if_neg branching]
         have consistentFalse :
-            ∀ other value, Function.update path index false other = some value →
+            ∀ other value, Function.update path index (some false) other = some value →
               values other = value := by
           intro other value marked
           by_cases same : other = index
@@ -166,7 +166,7 @@ theorem graft_evaluate (fuel : Nat)
             cases equality : values other <;> simp_all
           · rw [Function.update_of_ne same] at marked
             exact consistent other value marked
-        rw [zeroHypothesis rest (Function.update path index false) values enough consistentFalse]
+        rw [zeroHypothesis rest (Function.update path index (some false)) values enough consistentFalse]
         simp [branching]
 
 /-- 全查询树与原 DNF 在燃料充足时求值一致。 -/
