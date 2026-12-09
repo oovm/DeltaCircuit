@@ -31,6 +31,8 @@ lake build DeltaCircuitBooleanComplexity
 | `Restriction.lean` | `PrefixRestriction`、`parity_extend_flip` |
 | `SortingLowerBound.lean` | 比较树 `n! ≤ 2^d` |
 | `SortingCollision.lean` | 比较网络交换比特计数 `sorting_network_comparator_lower_bound`（`n! ≤ 2^m`） |
+| `Ac0Formula.lean` | 无界扇入 AC⁰ 公式：求值、深度、规模、输入集合、限制化简 `restrictAt` 及求值一致性 |
+| `CnfDnfDecisionTree.lean` | DNF 限制 `Dnf.restrictAt`、判定树、规范判定树 `canonicalTree`、正确性与高度上界 |
 | `DnfParityLowerBound.lean` | `dnf_length_lower_bound`（`2^n` 项） |
 | `CnfParityLowerBound.lean` | `cnf_length_lower_bound`（`2^n` 子句） |
 | `ParityCertificate.lean` | `parity_certificate_length_lower_bound`（证书长度 ≥ n） |
@@ -96,6 +98,13 @@ def GeneralProgram.Computes ... : Prop :=
 ## 待办（按优先级）
 
 1. AC⁰ 随机限制 / Switching Lemma（`ParityAC0.lean` 仍是桩）。
+   已完成两块底座：
+   - `Ac0Formula.lean`：无界扇入公式语法、深度/规模/输入集合、限制化简与求值一致性；
+   - `CnfDnfDecisionTree.lean`：DNF 限制、判定树、规范判定树 `canonicalTree`（燃料式定义）、
+     正确性 `canonicalTree_correct`、高度上界 `canonicalTree_height_le`。
+   下一步：Razborov/Beame 计数式 Switching Lemma——
+   坏限制编码为 `(限制 | 自由集去掉 d 个变量, 位置/取值 advice)` 的单射，
+   配合二项式比值得到坏限制比例 `< (C σ w)^d`；再把公式逐层降深并套用 DNF/CNF 下界。
 2. 其他包剩余 Phase 1 桩：Query `BakerGillSolovay`/`GroverBBBV`；SpaceTime `TimeSpaceTradeoff`；
    Algebraic `MorgensternFFT`/`NisanVBP`/`MatrixMultiplication`；Interactive `BLRTest`/`PCP`；
    Quantum `GottesmanKnell`/`QNC0`/`TGateLowerBound`；Barriers `Relativization`/`NaturalProofs`/`Algebrization`。
