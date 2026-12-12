@@ -4,6 +4,7 @@
 import DeltaCircuitAlgebraicComplexity.Basic
 import DeltaCircuitAlgebraicComplexity.LinearVolume
 import DeltaCircuitAlgebraicComplexity.LinearResponse
+import DeltaCircuitAlgebraicComplexity.NisanLayer
 import DeltaCircuitAlgebraicComplexity.MorgensternFFT
 import DeltaCircuitAlgebraicComplexity.NisanVBP
 import DeltaCircuitAlgebraicComplexity.MatrixMultiplication
