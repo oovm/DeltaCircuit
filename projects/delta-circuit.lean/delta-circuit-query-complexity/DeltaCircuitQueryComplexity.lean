@@ -5,5 +5,6 @@ import DeltaCircuitQueryComplexity.Basic
 import DeltaCircuitQueryComplexity.OrQueryLowerBound
 import DeltaCircuitQueryComplexity.ParityQueryLowerBound
 import DeltaCircuitQueryComplexity.ProbeSeparation
+import DeltaCircuitQueryComplexity.FixedResponse
 import DeltaCircuitQueryComplexity.GroverBBBV
 import DeltaCircuitQueryComplexity.BakerGillSolovay
