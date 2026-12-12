@@ -67,4 +67,5 @@ import DeltaCircuitBooleanComplexity.ModPrimeSeparation
 import DeltaCircuitBooleanComplexity.ModPrimeParity
 import DeltaCircuitBooleanComplexity.Nc0Cone
 import DeltaCircuitBooleanComplexity.Nc0Separation
+import DeltaCircuitBooleanComplexity.NonuniformAdvice
 import DeltaCircuitBooleanComplexity.ParityAC0
