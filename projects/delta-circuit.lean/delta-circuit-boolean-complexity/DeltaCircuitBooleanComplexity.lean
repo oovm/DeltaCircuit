@@ -54,4 +54,5 @@ import DeltaCircuitBooleanComplexity.ModPrimeSigned
 import DeltaCircuitBooleanComplexity.ModPrimeCounting
 import DeltaCircuitBooleanComplexity.ModPrimeBasis
 import DeltaCircuitBooleanComplexity.ModPrimeWires
+import DeltaCircuitBooleanComplexity.ModPrimeApproximation
 import DeltaCircuitBooleanComplexity.ParityAC0
