@@ -13,20 +13,22 @@ abbrev Tapes (R : Type) (d n m k : ℕ) := R × Fin k × System.Tapes d n m
 def shared (p : Address A R d → Bool) (a : A) := p (.inl a)
 def localTable (p : Address A R d → Bool) (r : R) (v : Cube d) := p (.inr (r,v))
 
+def queries (B : R → Block A d n m k) (s : Tapes R d n m k) : List (Address A R d) :=
+  let D := B s.1
+  let i := s.2.1
+  let Q := D.sys.trial s.2.2.1
+  let z := s.2.2.2.1
+  let t := s.2.2.2.2
+  let atLocal := fun v => (Sum.inr (s.1, v) : Address A R d)
+  [atLocal z, atLocal t, atLocal (shift z t), atLocal (shift z Q.a),
+    atLocal (shift z Q.b), atLocal (shift z Q.c), atLocal (shift z Q.e),
+    atLocal (shift z (D.form i)), .inl (D.addr i)]
+
 /-- Each block has its own auxiliary proof, but no private copy of the
 shared assignment. The chosen port reuses z from the seven-query test. -/
 def nine (A R : Type) (d n m k : ℕ) :
     Strategy (R → Block A d n m k) (Address A R d) (Tapes R d n m k) 9 where
-  plan B s :=
-    let D := B s.1
-    let i := s.2.1
-    let Q := D.sys.trial s.2.2.1
-    let z := s.2.2.2.1
-    let t := s.2.2.2.2
-    let atLocal := fun v => (Sum.inr (s.1, v) : Address A R d)
-    Schedule.fixed [atLocal z, atLocal t, atLocal (shift z t), atLocal (shift z Q.a),
-      atLocal (shift z Q.b), atLocal (shift z Q.c), atLocal (shift z Q.e),
-      atLocal (shift z (D.form i)), .inl (D.addr i)]
+  plan B s := Schedule.fixed (queries B s)
   read B s bits := match bits with
     | [z, t, zt, a, b, c, e, zv, value] =>
       let Q := (B s.1).sys.trial s.2.2.1
