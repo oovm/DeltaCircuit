@@ -83,4 +83,23 @@ theorem parity_depth_three_lower_bound {ι : Type} [Fintype ι] (family : ι →
   rw [eval, eval, allPass i]
   exact Ne.symm failsAt
 
+/-- Keeping ℓ free positions with (16w + 1)ℓ ≤ n gives an exponential
+lower bound in ℓ for the number of DNF children of the top conjunction. -/
+theorem parity_depth_three_exp {ι : Type} [Fintype ι] (family : ι → Dnf n)
+    (width : ∀ i, ∀ t ∈ family i, t.length ≤ w)
+    (nodup : ∀ i, (family i).TermsNodup)
+    (computes : ∀ x, (∀ i, (family i).evaluate x = true) ↔ parity n x = true)
+    (hw : 0 < w) (positive : 0 < ℓ) (size : (16 * w + 1) * ℓ ≤ n) :
+    2 ^ ℓ ≤ Fintype.card ι := by
+  have pos : 0 < 8 * w * ℓ := Nat.mul_pos (Nat.mul_pos (by decide) hw) positive
+  have room : 2 * (8 * w * ℓ) + ℓ ≤ n := by
+    rw [Nat.add_mul, Nat.one_mul] at size
+    rw [← Nat.mul_assoc, ← Nat.mul_assoc]
+    exact size
+  have hn : ℓ < n := by omega
+  apply Nat.le_of_mul_le_mul_right _ (Nat.pow_pos (n := ℓ) pos)
+  rw [← mul_pow]
+  exact le_trans (Nat.pow_le_pow_left (by omega : 2 * (8 * w * ℓ) ≤ n - ℓ) ℓ)
+    (parity_depth_three_lower_bound family width nodup computes positive hn)
+
 end DeltaCircuit.BooleanComplexity
