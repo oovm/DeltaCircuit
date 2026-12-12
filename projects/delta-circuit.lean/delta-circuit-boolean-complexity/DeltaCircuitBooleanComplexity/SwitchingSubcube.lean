@@ -1,0 +1,83 @@
+import DeltaCircuitBooleanComplexity.SwitchingNormalForm
+
+namespace DeltaCircuit.BooleanComplexity
+
+variable {n m w d : Nat}
+
+/-- The invariant used at every round, shared by parity and its negation. -/
+def FlipsEveryBit (f : BooleanFn n) : Prop :=
+  ∀ x i, f (flipInput x i) = !(f x)
+
+namespace DecisionTree
+
+def rename (a : Fin n → Fin m) : DecisionTree n → DecisionTree m
+  | .leaf b => .leaf b
+  | .node i l r => .node (a i) (l.rename a) (r.rename a)
+
+@[simp] theorem rename_height (T : DecisionTree n) (a : Fin n → Fin m) :
+    (T.rename a).height = T.height := by
+  induction T <;> simp_all [rename]
+
+theorem rename_eval (T : DecisionTree n) (a : Fin n → Fin m) (x : Fin m → Bool) :
+    (T.rename a).evaluate x = T.evaluate (x ∘ a) := by
+  induction T <;> simp_all [rename]
+
+end DecisionTree
+
+/-- A free-coordinate numbering may be arbitrary outside the free set. -/
+theorem free_coordinates (ρ : CanonicalFamily n m) (pos : 0 < m) :
+    ∃ a : Fin n → Fin m, ∀ i : Fin m, ∃ j ∈ ρ.val.free, ∀ x : Fin m → Bool,
+      ρ.val.extend (flipInput x i ∘ a) = flipInput (ρ.val.extend (x ∘ a)) j := by
+  classical
+  let e : ↥ρ.val.free ≃ Fin m := Finset.equivFinOfCardEq ρ.property.2
+  let a := fun j : Fin n => if h : j ∈ ρ.val.free then e ⟨j, h⟩ else ⟨0, pos⟩
+  refine ⟨a, fun i => ⟨(e.symm i).val, (e.symm i).property, ?_⟩⟩
+  intro x
+  funext k
+  by_cases hk : k ∈ ρ.val.free
+  · have eq : e ⟨k, hk⟩ = i ↔ k = (e.symm i).val := by
+      rw [Equiv.apply_eq_iff_eq_symm_apply, Subtype.ext_iff]
+    simp [RandomRestriction.extend, flipInput, a, hk, eq]
+  · have ne : k ≠ (e.symm i).val := by
+      intro h
+      exact hk (h.symm ▸ (e.symm i).property)
+    simp [RandomRestriction.extend, flipInput, hk, ne]
+
+/-- An AND layer is handled by switching the DNF for its negation. -/
+def Switchable (w : Nat) (f : BooleanFn n) : Prop :=
+  Narrow w f ∨ Narrow w (fun x => !f x)
+
+theorem Switchable.witness {f : BooleanFn n} (h : Switchable w f) :
+    ∃ D : Dnf n, (∀ t ∈ D, t.length ≤ w) ∧ D.TermsNodup ∧
+      ∀ (ρ : RandomRestriction n) (a : Fin n → Fin m),
+        ¬ D.IsBad ρ d → HasTree (d - 1) (fun x => f (ρ.extend (x ∘ a))) := by
+  have fromDnf (g : BooleanFn n) (D : Dnf n) (eq : ∀ x, D.evaluate x = g x)
+      (ρ : RandomRestriction n) (a : Fin n → Fin m) (good : ¬ D.IsBad ρ d) :
+      HasTree (d - 1) (fun x => g (ρ.extend (x ∘ a))) := by
+    let T := DecisionTree.fullTree (Dnf.restrict ρ D)
+    have short : T.height < d := Nat.lt_of_not_ge good
+    refine ⟨T.rename a, by rw [DecisionTree.rename_height]; omega, ?_⟩
+    intro x
+    rw [DecisionTree.rename_eval, DecisionTree.fullTree_evaluate, Dnf.restrict_evaluate, eq]
+  rcases h with ⟨D, width, distinct, eq⟩ | ⟨D, width, distinct, eq⟩
+  · exact ⟨D, width, distinct, fromDnf _ D eq⟩
+  · refine ⟨D, width, distinct, fun ρ a good => ?_⟩
+    simpa only [Bool.not_not] using (fromDnf _ D eq ρ a good).neg
+
+/-- One restriction reduces an entire signed layer to trees on exactly m inputs.
+The same embedding preserves every fully sensitive target simultaneously. -/
+theorem switch_subcube {ι : Type} [Fintype ι] (fs : ι → BooleanFn n)
+    (small : ∀ i, Switchable w (fs i)) (pos : 0 < m) (hd : d ≤ m) (hn : m < n)
+    (budget : Fintype.card ι * (8 * w * m) ^ d < (n - m) ^ d) :
+    ∃ E : (Fin m → Bool) → (Fin n → Bool),
+      (∀ i, HasTree (d - 1) (fs i ∘ E)) ∧
+      ∀ f : BooleanFn n, FlipsEveryBit f → FlipsEveryBit (f ∘ E) := by
+  choose D width distinct recover using fun i => (small i).witness (m := m) (d := d)
+  obtain ⟨ρ, good⟩ := exists_good_layer D width distinct hd hn budget
+  obtain ⟨a, coords⟩ := free_coordinates ρ pos
+  refine ⟨fun x => ρ.val.extend (x ∘ a), fun i => recover i ρ.val a (good i), ?_⟩
+  intro f flips x i
+  obtain ⟨j, _, eq⟩ := coords i
+  simp only [Function.comp_apply, eq x, flips _ j]
+
+end DeltaCircuit.BooleanComplexity
