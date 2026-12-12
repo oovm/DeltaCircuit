@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPWalkVisits
 import DeltaCircuitInteractive.PCPWalkPreparedMixing
 import DeltaCircuitInteractive.PCPWalkChecks
 import DeltaCircuitInteractive.PCPWalkPaths
