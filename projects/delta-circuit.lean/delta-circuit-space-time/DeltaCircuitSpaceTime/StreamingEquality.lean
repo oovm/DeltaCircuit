@@ -10,6 +10,8 @@ Bob 再根据该状态与自己的输入给出 equality 答案。
 -/
 import DeltaCircuitSpaceTime.RegisterMachine
 
+import DeltaCircuit.Distinguishability
+
 namespace DeltaCircuit.SpaceTime
 
 /-- Alice 阶段结束后只把寄存器状态交给 Bob 的 equality 判定器。 -/
@@ -25,18 +27,9 @@ variable {inputCount width : Nat}
 /-- 不同 Alice 输入必须到达不同状态。 -/
 theorem aliceState_injective (decider : StreamingEqualityDecider inputCount width) :
     Function.Injective decider.aliceState := by
-  intro left right sameState
-  by_contra different
-  have leftCorrect := decider.correct left left
-  have rightCorrect := decider.correct right left
-  have leftEqual : decide (left = left) = true := by simp
-  rw [leftEqual] at leftCorrect
-  have rightDifferent : right ≠ left := fun equality => different equality.symm
-  have rightFalse : decide (right = left) = false := by simp [rightDifferent]
-  rw [rightFalse] at rightCorrect
-  rw [sameState] at leftCorrect
-  rw [leftCorrect] at rightCorrect
-  exact Bool.noConfusion rightCorrect
+  have factor : FactorsThrough (fun a b => decide (a = b)) decider.aliceState :=
+    ⟨decider.bobOutput, decider.correct⟩
+  exact factor.injective_of_separating (equality_responses_injective _)
 
 /-- 流式 equality 的空间下界 `n ≤ S`。 -/
 theorem width_lower_bound (decider : StreamingEqualityDecider inputCount width) :
