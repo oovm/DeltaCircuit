@@ -52,4 +52,5 @@ import DeltaCircuitBooleanComplexity.ModPrimeFingerprint
 import DeltaCircuitBooleanComplexity.ModPrimeOr
 import DeltaCircuitBooleanComplexity.ModPrimeSigned
 import DeltaCircuitBooleanComplexity.ModPrimeCounting
+import DeltaCircuitBooleanComplexity.ModPrimeBasis
 import DeltaCircuitBooleanComplexity.ParityAC0
