@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPLabelDistance
 import DeltaCircuitInteractive.PCPSelector
 import DeltaCircuitInteractive.PCPCompositionCells
 import DeltaCircuitInteractive.PCPCompositionGap
