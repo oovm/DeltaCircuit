@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPTranscript
 import DeltaCircuitInteractive.PCPFGLSSGap
 import DeltaCircuitInteractive.PCPFGLSSScore
 import DeltaCircuitInteractive.PCPFGLSS
