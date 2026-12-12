@@ -1,11 +1,8 @@
 /-
 # 量子门
 
-量子方向在复振幅上工作。Clifford 门是透明门：扰动按复线性传播；
-T 门被标记为混合门：它是量子电路里相位扰动的主要分叉来源。
-
-本文件先固定振幅语义与门的透明/混合分类；完整的振幅向量模型与
-Gottesman–Knell 定理在 Phase 1 中补齐。
+在复振幅的加法扰动下，固定相位乘法的真实响应是复线性的。
+这里处理一个振幅分量。稳定子态的表示成本是另一种观测。
 -/
 import DeltaCircuit.CircuitDAG
 import DeltaCircuit.DualRailCompiler
@@ -34,16 +31,19 @@ def phaseGate (phase : ℂ) : Gate ℂ ℂ amplitudeSpecification :=
         simp only [amplitudeSpecification, ringSpecification]
         rw [mul_add] }
 
-/-- T 门的占位模型：混合门，扰动响应允许读取原振幅。 -/
+/-- 对 T 的非平凡振幅分量乘给定相位；另一分量在实际单量子位门中保持原值。 -/
 def tGate (phase : ℂ) : Gate ℂ ℂ amplitudeSpecification :=
-  .mixing 1
-    { evaluate := fun values => phase * values 0
-      deltaEvaluate := fun values deltas => phase * deltas 0 + values 0 * deltas 0 }
+  phaseGate phase
 
 theorem phaseGate_transparent (phase : ℂ) : (phaseGate phase).IsTransparent := by
   simp [phaseGate, Gate.IsTransparent]
 
-theorem tGate_not_transparent (phase : ℂ) : ¬ (tGate phase).IsTransparent := by
-  simp [tGate, Gate.IsTransparent]
+theorem tGate_transparent (phase : ℂ) : (tGate phase).IsTransparent :=
+  phaseGate_transparent phase
+
+theorem phaseGate_exact (phase : ℂ) : (phaseGate phase).IsExact (· + ·) := by
+  intro v d
+  change Fin 1 → ℂ at v d
+  exact (mul_add phase (v 0) (d 0)).symm
 
 end DeltaCircuit.QuantumComplexity
