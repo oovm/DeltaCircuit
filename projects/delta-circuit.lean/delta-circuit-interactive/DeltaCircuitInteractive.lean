@@ -4,4 +4,5 @@
 import DeltaCircuitInteractive.Basic
 import DeltaCircuitInteractive.BLRTest
 import DeltaCircuitInteractive.BLRCharacters
+import DeltaCircuitInteractive.BLRWalsh
 import DeltaCircuitInteractive.PCP
