@@ -31,7 +31,7 @@ theorem power_far [Fintype P] [NeZero q] (G : Regular P d q) {j : Equiv.Perm (Fi
   intro label
   rcases Nat.eq_zero_or_pos (Fintype.card P) with empty | pos
   · simp [empty]
-  let r := fun x => (Fintype.equivFin (Report d q t)).symm (label x)
+  let r := fun x => (reportIndex d q t).symm (label x)
   obtain ⟨a, win⟩ := decode_exists G r
   have h := power_rejection G rev hd hc half hold exp win
   simp only [r, Equiv.apply_symm_apply] at h

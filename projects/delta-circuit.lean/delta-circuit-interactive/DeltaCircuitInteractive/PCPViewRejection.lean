@@ -51,7 +51,7 @@ private theorem cancel_counts {n d z m S K C H Q D : ℕ} (hd : 0 < d)
 theorem power_rejection (G : Regular P d q) {j : Equiv.Perm (Fin d)} (rev : Reversible G j)
     {k c : ℕ} (hd : 0 < d) (hc : 0 < c) (half : k+k = d) (hold : Holds G k)
     (exp : CutBound G.step c) {r : P → Report d q t} {a : P → Fin q} (win : Decodes G r a) :
-    let label := fun x => Fintype.equivFin (Report d q t) (r x)
+    let label := fun x => reportIndex d q t (r x)
     let m := (t+1) * violated G.graph a
     Fintype.card (Check P d t) * m ≤
       (4*q^2)^2 * violated (power G j t) label * ((1+4*scale d c)*(Fintype.card P*d)+m) := by

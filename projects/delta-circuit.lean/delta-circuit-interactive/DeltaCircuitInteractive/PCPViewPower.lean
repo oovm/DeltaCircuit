@@ -9,7 +9,7 @@ variable {P : Type} {d q t : ℕ}
 variable (G : Regular P d q) (j : Equiv.Perm (Fin d))
 
 /-- Position i of a path with t+1 edges. The two offsets add to t. -/
-noncomputable def atEdge (p : Check P d t) (i : Fin (t+1)) : Edge P (AlphabetSize d q t) :=
+def atEdge (p : Check P d t) (i : Fin (t+1)) : Edge P (AlphabetSize d q t) :=
   probe G i i.rev ((slide G j t ^ i.val) p)
 
 theorem shared (rev : Reversible G j) (p : Check P d t) (i : Fin (t+1)) :
@@ -25,7 +25,7 @@ theorem shared (rev : Reversible G j) (p : Check P d t) (i : Fin (t+1)) :
     exact ⟨step.1.trans ih.1, step.2.trans ih.2⟩
 
 /-- Only the two labels stored at the outer endpoints are accessed. -/
-noncomputable def power (t : ℕ) : Instance P (Check P d t) (AlphabetSize d q t) :=
+def power (t : ℕ) : Instance P (Check P d t) (AlphabetSize d q t) :=
   fun p => ⟨(atEdge G j p 0).left, (atEdge G j p 0).right,
     fun L R => decide (∀ i, (atEdge G j p i).allow L R = true)⟩
 
@@ -40,7 +40,7 @@ theorem power_passes (rev : Reversible G j) (p : Check P d t)
 theorem power_sat (rev : Reversible G j) (sat : Sat G.graph) (t : ℕ) :
     Sat (power G j t) := by
   obtain ⟨a, ok⟩ := sat
-  refine ⟨fun x => Fintype.equivFin (Report d q t) (honest G a x), fun p =>
+  refine ⟨fun x => reportIndex d q t (honest G a x), fun p =>
     (power_passes G j rev p _).mpr fun i => ?_⟩
   have h := probe_exact G i i.rev (honest G a) ((slide G j t ^ i.val) p)
   rw [honest_rejects, failed, ok] at h

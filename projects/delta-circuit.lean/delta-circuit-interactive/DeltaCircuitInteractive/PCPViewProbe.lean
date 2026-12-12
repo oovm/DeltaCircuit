@@ -1,4 +1,4 @@
-import DeltaCircuitInteractive.PCPViewPair
+import DeltaCircuitInteractive.PCPViewIndex
 
 namespace DeltaCircuit.Interactive.PCP.Hadamard.Alphabet.Walk.View
 
@@ -10,27 +10,27 @@ abbrev AlphabetSize (d q t : ℕ) := Fintype.card (Report d q t)
 abbrev Check (P : Type) (d t : ℕ) := (P × Fin d) × Pair d t
 
 /-- The two endpoints are chosen before either report is opened. -/
-noncomputable def probe (G : Regular P d q) (s u : Fin (t+1)) :
+def probe (G : Regular P d q) (s u : Fin (t+1)) :
     Instance P (Check P d t) (AlphabetSize d q t) :=
   fun p =>
     let b := p.1
     let i := shifted s p.2.1.1
     let j := shifted u p.2.2.1
-    let unpack := (Fintype.equivFin (Report d q t)).symm
+    let unpack := (reportIndex d q t).symm
     ⟨reporter G b.1 i p.2.1.2, reporter G (G.step b.2 b.1) j p.2.2.2,
       fun L R => G.test b.1 b.2 (unpack L i (initial i p.2.1.2))
         (unpack R j (initial j p.2.2.2))⟩
 
 theorem probe_exact (G : Regular P d q) (s u : Fin (t+1))
     (r : P → Report d q t) (p : Check P d t) :
-    (!(probe G s u p).passes (fun x => Fintype.equivFin _ (r x))) =
+    (!(probe G s u p).passes (fun x => reportIndex d q t (r x))) =
       rejects G r p.1 s u p.2 := by
   simp only [probe, Edge.passes, Equiv.symm_apply_apply, rejects, readAt, opinion]
 
 theorem probe_sat (G : Regular P d q) (s u : Fin (t+1)) (sat : Sat G.graph) :
     Sat (probe G s u) := by
   obtain ⟨a, ok⟩ := sat
-  refine ⟨fun x => Fintype.equivFin (Report d q t) (honest G a x), fun p => ?_⟩
+  refine ⟨fun x => reportIndex d q t (honest G a x), fun p => ?_⟩
   have h := probe_exact G s u (honest G a) p
   rw [honest_rejects, failed, ok] at h
   simpa using h
@@ -45,7 +45,7 @@ theorem probe_decode [NeZero q] (G : Regular P d q) (s u : Fin (t+1))
     (label : P → Fin (AlphabetSize d q t)) :
     ∃ a, violated G.graph a * Fintype.card (Pair d t) ≤
       4*q^2 * violated (probe G s u) label := by
-  let r := fun x => (Fintype.equivFin (Report d q t)).symm (label x)
+  let r := fun x => (reportIndex d q t).symm (label x)
   obtain ⟨a, win⟩ := decode_exists G r
   refine ⟨a, (decoded_violations G win s u).trans ?_⟩
   apply Nat.mul_le_mul_left
