@@ -35,7 +35,7 @@ def clauseDen := 1081344 * thresholdDen
 
 theorem circuit_clause_check {σ : GateSpecification Bool Bool} {m : ℕ}
     (C : CircuitSAT.Problem σ m) (l : ℕ) :
-    let S := compile reference C
+    let S := compile recursiveFamily C
     let trials := Coins.rounds clauseDen l
     let bits := trials * Coins.bits (Fintype.card S.ClauseId)
     let A := S.clauseVerifier clauseDen l
@@ -45,7 +45,7 @@ theorem circuit_clause_check {σ : GateSpecification Bool Bool} {m : ℕ}
       (C.Sat → ∃ v, ∀ s, A.verifier.accept S.formula s v = true) ∧
       (¬ C.Sat → ∀ v, 2^l * A.verifier.accepted S.formula v ≤ 2^bits) := by
   obtain ⟨pos, rows, _, good, bad⟩ := circuit_formula C
-  exact (compile reference C).clause_check pos rows (Nat.mul_pos (by decide) threshold_pos)
+  exact (compile recursiveFamily C).clause_check pos rows (Nat.mul_pos (by decide) threshold_pos)
     good bad l
 
 end DeltaCircuit.Interactive.PCP.Hadamard.Alphabet.Walk.View

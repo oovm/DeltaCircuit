@@ -1,5 +1,5 @@
 import DeltaCircuitInteractive.PCPViewCompiler
-import DeltaCircuitInteractive.PCPExpansionCycle
+import DeltaCircuitInteractive.PCPExpansionRecursion
 
 namespace DeltaCircuit.Interactive.PCP.Hadamard.Alphabet.Walk.View
 
@@ -48,19 +48,19 @@ theorem formula_gap (S : Stage) {b : ℕ} (h : Far S.graph 1 b) (v : S.Atom → 
 
 end Stage
 
-/-- The reference construction is deterministic. The bounds concern its
-output, not the time spent finding expansion permutations. -/
+/-- The recursive construction uses bounded seeds. The bounds concern its
+output, not the running time of the implementation. -/
 theorem circuit_formula {σ : GateSpecification Bool Bool} {m : ℕ}
     (C : CircuitSAT.Problem σ m) :
-    let S := compile reference C
+    let S := compile recursiveFamily C
     let M := edgeCoefficient * (m+1)^(Coins.bits growth + 1)
     0 < Fintype.card S.ClauseId ∧ Fintype.card S.ClauseId ≤ M * Stage.rowFactor 512 ∧
       Fintype.card S.Atom ≤ M * Stage.atomFactor 512 ∧
       (C.Sat → ∃ v, ∀ r, (S.formula r).holds v = true) ∧
       (¬ C.Sat → ∀ v, Fintype.card S.ClauseId ≤
         1081344 * thresholdDen * ThreeCNF.unsatCount S.formula v) := by
-  obtain ⟨pos, size, sat, gap⟩ := compile_spec reference_valid C
-  obtain ⟨rows, atoms⟩ := (compile reference C).formula_size
+  obtain ⟨pos, size, sat, gap⟩ := compile_spec recursive_valid C
+  obtain ⟨rows, atoms⟩ := (compile recursiveFamily C).formula_size
   refine ⟨?_, rows.trans_le (Nat.mul_le_mul_right _ size),
     atoms.trans (Nat.mul_le_mul_right _ size),
     fun yes => Stage.formula_complete _ (sat.mpr yes),
