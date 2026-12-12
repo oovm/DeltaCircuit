@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPWalkContraction
 import DeltaCircuitInteractive.PCPWalkDissipation
 import DeltaCircuitInteractive.PCPWalkVariance
 import DeltaCircuitInteractive.PCPWalkMedian
