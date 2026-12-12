@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPCloudGap
 import DeltaCircuitInteractive.PCPCloudBoundary
 import DeltaCircuitInteractive.PCPCloudPlurality
 import DeltaCircuitInteractive.PCPCloudLoss
