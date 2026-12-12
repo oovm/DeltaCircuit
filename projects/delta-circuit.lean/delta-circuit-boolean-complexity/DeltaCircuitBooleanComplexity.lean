@@ -72,4 +72,5 @@ import DeltaCircuitBooleanComplexity.ModFace
 import DeltaCircuitBooleanComplexity.ModAc0Lower
 import DeltaCircuitBooleanComplexity.ModAc0Separation
 import DeltaCircuitBooleanComplexity.ModPrimePeriodic
+import DeltaCircuitBooleanComplexity.ModPrimeDiagonal
 import DeltaCircuitBooleanComplexity.ParityAC0
