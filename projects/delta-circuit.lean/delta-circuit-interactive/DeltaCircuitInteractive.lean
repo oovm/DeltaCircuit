@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPGraphCost
 import DeltaCircuitInteractive.PCPComparisonCost
 import DeltaCircuitInteractive.PCPAdjacency
 import DeltaCircuitInteractive.PCPNodeList
