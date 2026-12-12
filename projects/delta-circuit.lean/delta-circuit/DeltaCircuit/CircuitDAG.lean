@@ -10,7 +10,9 @@
 门的种类只有两类：
 
 * `transparent`：扰动响应只依赖输入扰动，不读取输入原值；
-* `mixing`：扰动响应可以同时读取输入原值与输入扰动，是复杂度瓶颈的唯一来源。
+* `mixing`：扰动响应可以同时读取输入原值与输入扰动。
+
+门标签描述其调用接口。真实变化由 `Gate.IsExact` 校验，资源限制由计算模型给出。
 -/
 import Mathlib.Data.Finset.Basic
 import DeltaCircuit.Perturbation
