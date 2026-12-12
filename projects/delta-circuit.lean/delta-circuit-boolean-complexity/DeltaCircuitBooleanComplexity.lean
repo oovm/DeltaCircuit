@@ -76,4 +76,5 @@ import DeltaCircuitBooleanComplexity.ModPrimeDiagonal
 import DeltaCircuitBooleanComplexity.ModPrimeProbe
 import DeltaCircuitBooleanComplexity.ModPrimeProbeDegree
 import DeltaCircuitBooleanComplexity.ModPrimeErrorRows
+import DeltaCircuitBooleanComplexity.ModPrimeResidueBound
 import DeltaCircuitBooleanComplexity.ParityAC0
