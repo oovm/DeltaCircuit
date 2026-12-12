@@ -1,13 +1,86 @@
-/-
-# PARITY 不属于 AC⁰
+import DeltaCircuitBooleanComplexity.SwitchingLemmaLayer
 
-Phase 1 目标：用随机限制与敏感度坍缩形式化 `PARITY ∉ AC⁰`。
-
-DeltaCircuit 视角：
-
-* XOR 是透明门，PARITY 是纯透明电路；
-* AND/OR 是混合门，深度受限时每次随机限制会消灭大量混合门；
-* 限制后的电路退化为透明电路，无法区分 PARITY 的两个分支。
-
-本文件目前只固定问题入口，具体陈述与证明在 Phase 1 中补齐。
+/-!
+A depth-three step towards PARITY versus AC⁰. A common restriction simplifies
+every DNF, but one rejected child must still distinguish all free neighbours.
 -/
+
+namespace DeltaCircuit.BooleanComplexity
+
+variable {n ℓ w : Nat}
+
+/-- At a fixed input a new query can distinguish at most one new bit flip. -/
+theorem DecisionTree.sensitivity_le_height (tree : DecisionTree n) (x : Fin n → Bool)
+    (s : Finset (Fin n)) (sensitive : ∀ i ∈ s,
+      tree.evaluate (flipInput x i) ≠ tree.evaluate x) :
+    s.card ≤ tree.height := by
+  induction tree generalizing s with
+  | leaf b =>
+    have empty : s = ∅ := Finset.eq_empty_iff_forall_notMem.mpr
+      (fun i hi => sensitive i hi rfl)
+    simp [empty]
+  | node j zero one ih₀ ih₁ =>
+    have card : s.card ≤ (s.erase j).card + 1 := by
+      by_cases h : j ∈ s
+      · rw [Finset.card_erase_of_mem h]; omega
+      · simp [Finset.erase_eq_of_notMem h]
+    rw [height_node]
+    cases h : x j with
+    | false =>
+      have b := ih₀ (s.erase j) (by
+        intro i hi
+        obtain ⟨ne, mem⟩ := Finset.mem_erase.mp hi
+        simpa [flipInput_other x (Ne.symm ne), h] using sensitive i mem)
+      omega
+    | true =>
+      have b := ih₁ (s.erase j) (by
+        intro i hi
+        obtain ⟨ne, mem⟩ := Finset.mem_erase.mp hi
+        simpa [flipInput_other x (Ne.symm ne), h] using sensitive i mem)
+      omega
+
+theorem RandomRestriction.parity_flip_free (ρ : RandomRestriction n) (x : Fin n → Bool)
+    {i : Fin n} (hi : i ∈ ρ.free) :
+    parity n (ρ.extend (flipInput x i)) = !(parity n (ρ.extend x)) := by
+  have same : ρ.extend (flipInput x i) = flipInput (ρ.extend x) i := by
+    funext j
+    by_cases eq : j = i
+    · subst j; simp [extend, hi]
+    · simp [extend, flipInput, eq]
+  rw [same, parity_flip]
+
+/-- A conjunction of width-w DNFs computing PARITY needs many children.
+All terms must use distinct variables internally, not across different terms. -/
+theorem parity_depth_three_lower_bound {ι : Type} [Fintype ι] (family : ι → Dnf n)
+    (width : ∀ i, ∀ t ∈ family i, t.length ≤ w)
+    (nodup : ∀ i, (family i).TermsNodup)
+    (computes : ∀ x, (∀ i, (family i).evaluate x = true) ↔ parity n x = true)
+    (positive : 0 < ℓ) (hn : ℓ < n) :
+    (n - ℓ) ^ ℓ ≤ Fintype.card ι * (8 * w * ℓ) ^ ℓ := by
+  classical
+  by_contra! small
+  obtain ⟨ρ, good⟩ := exists_good_layer family width nodup (le_refl ℓ) hn small
+  obtain ⟨j, hj⟩ := Finset.card_pos.mp (ρ.property.2.symm ▸ positive : 0 < ρ.val.free.card)
+  obtain ⟨x, rejected⟩ : ∃ x, parity n (ρ.val.extend x) = false := by
+    let z : Fin n → Bool := fun _ => false
+    cases hz : parity n (ρ.val.extend z) with
+    | false => exact ⟨z, hz⟩
+    | true => exact ⟨flipInput z j, by rw [ρ.val.parity_flip_free z hj, hz]; rfl⟩
+  have fails : ¬ ∀ i, (family i).evaluate (ρ.val.extend x) = true := by
+    rw [computes, rejected]
+    decide
+  obtain ⟨i, failsAt⟩ := not_forall.mp fails
+  let tree := DecisionTree.fullTree (Dnf.restrict ρ.val (family i))
+  have eval (y : Fin n → Bool) : tree.evaluate y = (family i).evaluate (ρ.val.extend y) := by
+    rw [DecisionTree.fullTree_evaluate, Dnf.restrict_evaluate]
+  apply good i
+  change ℓ ≤ tree.height
+  rw [← ρ.property.2]
+  apply tree.sensitivity_le_height x
+  intro k hk
+  have allPass := (computes (ρ.val.extend (flipInput x k))).mpr
+    (by rw [ρ.val.parity_flip_free x hk, rejected]; rfl)
+  rw [eval, eval, allPass i]
+  exact Ne.symm failsAt
+
+end DeltaCircuit.BooleanComplexity
