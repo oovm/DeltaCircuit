@@ -3,4 +3,5 @@
 -/
 import DeltaCircuitInteractive.Basic
 import DeltaCircuitInteractive.BLRTest
+import DeltaCircuitInteractive.BLRCharacters
 import DeltaCircuitInteractive.PCP
