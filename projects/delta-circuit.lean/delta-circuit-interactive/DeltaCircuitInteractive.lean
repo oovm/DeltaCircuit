@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPNonadaptive
 import DeltaCircuitInteractive.PCPConstraints
 import DeltaCircuitInteractive.PCPLocality
 import DeltaCircuitInteractive.PCPBLR
