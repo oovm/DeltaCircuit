@@ -1,5 +1,6 @@
 import DeltaCircuitInteractive.PCPCloudCycle
 import DeltaCircuitInteractive.PCPCircuitInstance
+import Mathlib.Data.Finset.Sort
 
 namespace DeltaCircuit.Interactive.PCP
 
@@ -26,16 +27,28 @@ theorem cycle_iff (N : Numbering E) : Sat (split (cycle N)).graph ↔ Sat E := b
   rw [original, eq] at h
   exact h
 
+/-- Restrict a public port order to the occurrences of each vertex. -/
+def numbered (E : Instance V R q) {n : ℕ} (e : Port R ≃ Fin n) : Numbering E := by
+  intro v
+  let s := Finset.univ.filter (fun i => owner E (e.symm i) = v)
+  let fiber : Fiber E v ≃ ↥s := Equiv.subtypeEquiv e (by
+    intro x
+    simp [s])
+  have size : s.card = Fintype.card (Fiber E v) := by
+    rw [Fintype.card_congr fiber, Fintype.card_coe]
+  exact fiber.trans (s.orderIsoOfFin size).toEquiv.symm
+
 end Hadamard.Alphabet.Cloud
 
 namespace CircuitSAT.Problem
 
 variable {σ : GateSpecification Bool Bool} {m : ℕ} (C : Problem σ m)
 
-/-- The construction works with any numbering, including any order of
-occurrences of a shared wire. The default uses finite choice. -/
-noncomputable def regular : Regular (Port (Check m)) 2 8 :=
-  split (cycle (E := C.initial) (fun _ => Fintype.equivFin _))
+def portOrder (m : ℕ) : Port (Check m) ≃ Fin (((m+1)*3)*2) :=
+  (Equiv.prodCongr finProdFinEquiv finTwoEquiv.symm).trans finProdFinEquiv
+
+def regular : Regular (Port (Check m)) 2 8 :=
+  split (cycle (numbered C.initial (portOrder m)))
 
 theorem regular_iff : Hadamard.Alphabet.Sat C.regular.graph ↔ C.Sat :=
   (cycle_iff _).trans C.initial_iff
