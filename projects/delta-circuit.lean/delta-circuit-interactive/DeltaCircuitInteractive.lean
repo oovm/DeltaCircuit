@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPQuadraticVerifier
 import DeltaCircuitInteractive.PCPQuadraticGap
 import DeltaCircuitInteractive.PCPQuadraticMasks
 import DeltaCircuitInteractive.PCPMaskedSoundness
