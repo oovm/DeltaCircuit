@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPMaskedSoundness
 import DeltaCircuitInteractive.PCPMaskedVerifier
 import DeltaCircuitInteractive.PCPMaskedTrial
 import DeltaCircuitInteractive.PCPMaskCombine
