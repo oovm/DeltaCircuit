@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPViewVote
 import DeltaCircuitInteractive.PCPViewRoute
 import DeltaCircuitInteractive.PCPWalkHitGap
 import DeltaCircuitInteractive.PCPWalkHits
