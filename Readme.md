@@ -1,31 +1,11 @@
-Rust Template Project
-=====================
+# DeltaCircuit
 
-Rust template project for monorepo
+## 差分电路与扰动复杂度
 
-## Change the initial commit
+DeltaCircuit 研究输入改变时，计算过程中哪些信息必须保留下来。项目用一对运行定义差分，再把目标函数需要区分的输入与计算模型能区分的输入相比较，由此证明门数、通信量和流式状态的下界。
 
-```shell
-git commit --amend --message "🎂 Project initialized!" --date "2012-12-12"
-```
+## 从哪里读起
 
-## Emoji Comment
+[《差分电路与扰动复杂度》](documentation/README.md)由八章组成，从一棵比较树开始，到布尔内积的精确混合门数，再到确定性与公开随机通信的差别。希望先看一个完整论证，可以直接读[混合门容量与布尔内积](documentation/chapters/06-混合门容量与布尔内积.md)；其中的容量定理由前两章建立。
 
-| Emoji  | Meaning                      |  
-|--------|------------------------------|  
-| 🎂     | Project initialized!         |  
-| 🎉     | Release new version          |  
-| 🧪🔮   | Experimental code            |   
-| 🔧🐛🐞 | Bug fix                      |  
-| 🔒     | Security fix                 |  
-| 🐣🐤🐥 | Add feature                  |  
-| 📝🎀   | Documentation                |  
-| 🚀     | Performance improve!         |  
-| 🚧     | Work in progress             |  
-| 🚨     | Test coverage improve!       |  
-| 🚥     | CI improve!                  |  
-| 🔥     | Remove code or files         |
-| 🧹     | Code refactor                |
-| 📈     | Add analytics or branch code |
-| 🤖     | Automation fix               |
-| 📦     | Update dependencies          |
+各章在证明后链接对应的 Lean 形式化。文中把成立的下界、达到下界的显式构造以及尚缺模型估计的问题分别说明。
