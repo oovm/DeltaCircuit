@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPFairCoins
 import DeltaCircuitInteractive.PCPClauseGap
 import DeltaCircuitInteractive.PCPClauseScore
 import DeltaCircuitInteractive.PCPClauseWitness
