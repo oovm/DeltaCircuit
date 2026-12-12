@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPCircuitCells
 import DeltaCircuitInteractive.PCPQuadraticLift
 import DeltaCircuitInteractive.PCPQuadraticCell
 import DeltaCircuitInteractive.PCPQuadraticVerifier
