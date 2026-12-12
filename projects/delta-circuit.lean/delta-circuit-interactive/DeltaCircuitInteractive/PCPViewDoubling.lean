@@ -16,7 +16,7 @@ theorem overhead_pos (q : ℕ) [NeZero q] : 0 < overhead q := by
   exact Nat.mul_pos (by decide) (Nat.mul_pos (by decide)
     (Nat.mul_pos (pow_pos (Nat.mul_pos (by decide) (pow_pos hq _)) _) (by omega)))
 
-private theorem pay {V R : Type} [Fintype R] {q a b : ℕ} [NeZero q]
+theorem pay {V R : Type} [Fintype R] {q a b : ℕ} [NeZero q]
     (F : Instance V R 512)
     (gap : Far F (min ((2*overhead q+1)*a) (overhead q*b*1088))
       (1728*(overhead q*b*1088*loss q 68 8))) :
