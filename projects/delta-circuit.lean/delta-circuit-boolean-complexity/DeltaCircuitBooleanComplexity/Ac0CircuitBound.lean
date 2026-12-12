@@ -55,9 +55,9 @@ private theorem wire_cases (i : Fin c.wireCount) :
   · exact Or.inr ⟨⟨i.val - c.inputs, by omega⟩, by simp; omega⟩
 
 /-- Use a single consistent base assignment for all fan-outs of each wire. -/
-theorem sensitive_circuit_lower_bound (gates : DeMorganCircuit c)
+theorem face_sensitive_circuit_lower_bound (gates : DeMorganCircuit c)
     (port : Fin c.outputs.length) (f : BooleanFn c.inputs)
-    (computes : ComputesAt c port f) (flips : FlipsEveryBit f)
+    (computes : ComputesAt c port f) (flips : FaceSensitive d f)
     (depth : c.depth ≤ r) (hd : 2 ≤ d) (room : d * (16 * d + 1) ^ r ≤ c.inputs) :
     2 ^ d ≤ c.wireCount := by
   have runs : ∀ x : Fin c.inputs → Bool, ∃ a : Nat → Bool,
@@ -106,10 +106,17 @@ theorem sensitive_circuit_lower_bound (gates : DeMorganCircuit c)
         omega)
   let out : Fin c.wireCount := ⟨c.outputs.get port, c.outputs_valid _ (List.get_mem _ _)⟩
   have eq : fn out = f := funext result
-  have final : FlipsEveryBit (fn out) := eq.symm ▸ flips
-  have bound := sensitive_sites_lower_bound fn level start step out final
+  have final : FaceSensitive d (fn out) := eq.symm ▸ flips
+  have bound := face_sensitive_sites_lower_bound fn level start step out final
     (le_trans (c.wireDepth_le out.val) depth) hd room
   simpa only [Fintype.card_fin] using bound
+
+theorem sensitive_circuit_lower_bound (gates : DeMorganCircuit c)
+    (port : Fin c.outputs.length) (f : BooleanFn c.inputs)
+    (computes : ComputesAt c port f) (flips : FlipsEveryBit f)
+    (depth : c.depth ≤ r) (hd : 2 ≤ d) (room : d * (16 * d + 1) ^ r ≤ c.inputs) :
+    2 ^ d ≤ c.wireCount := by
+  exact face_sensitive_circuit_lower_bound c gates port f computes flips.faceSensitive depth hd room
 
 theorem parity_circuit_lower_bound (gates : DeMorganCircuit c)
     (port : Fin c.outputs.length) (computes : ComputesAt c port (parity c.inputs))
