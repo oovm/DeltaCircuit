@@ -16,4 +16,5 @@ import DeltaCircuitAlgebraicComplexity.NisanVBP
 import DeltaCircuitAlgebraicComplexity.ValiantResponse
 import DeltaCircuitAlgebraicComplexity.ValiantBudget
 import DeltaCircuitAlgebraicComplexity.ValiantFamily
+import DeltaCircuitAlgebraicComplexity.ValiantPath
 import DeltaCircuitAlgebraicComplexity.MatrixMultiplication
