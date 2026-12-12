@@ -64,4 +64,5 @@ import DeltaCircuitBooleanComplexity.ThresholdResidue
 import DeltaCircuitBooleanComplexity.ThresholdCompression
 import DeltaCircuitBooleanComplexity.ThresholdSimulation
 import DeltaCircuitBooleanComplexity.ModPrimeSeparation
+import DeltaCircuitBooleanComplexity.ModPrimeParity
 import DeltaCircuitBooleanComplexity.ParityAC0
