@@ -74,4 +74,5 @@ import DeltaCircuitBooleanComplexity.ModAc0Separation
 import DeltaCircuitBooleanComplexity.ModPrimePeriodic
 import DeltaCircuitBooleanComplexity.ModPrimeDiagonal
 import DeltaCircuitBooleanComplexity.ModPrimeProbe
+import DeltaCircuitBooleanComplexity.ModPrimeProbeDegree
 import DeltaCircuitBooleanComplexity.ParityAC0
