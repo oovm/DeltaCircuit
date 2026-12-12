@@ -12,6 +12,7 @@ DeltaCircuit 基库公共入口。
 -/
 import DeltaCircuit.Perturbation
 import DeltaCircuit.CircuitDAG
+import DeltaCircuit.WireDepth
 import DeltaCircuit.DualRailCompiler
 import DeltaCircuit.CollisionBottleneck
 import DeltaCircuit.ExactResponse
