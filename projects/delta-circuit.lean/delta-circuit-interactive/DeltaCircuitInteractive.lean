@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPExpansionRecursion
 import DeltaCircuitInteractive.PCPExpansionLift
 import DeltaCircuitInteractive.PCPExpansionPadding
 import DeltaCircuitInteractive.PCPExpansionCrossing
