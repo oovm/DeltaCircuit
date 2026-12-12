@@ -1,4 +1,4 @@
-import DeltaCircuitInteractive.PCPExpansionPadding
+import DeltaCircuitInteractive.PCPExpansionLocalIndex
 
 namespace DeltaCircuit.Interactive.PCP.Hadamard.Alphabet.Cloud.Expansion
 
@@ -17,8 +17,8 @@ abbrev Seeds (D : ℕ) := ∀ n : ℕ, n ≤ D+1 → Seed.Tuple (Fin n)
 
 def localPorts (extra : Fin r ↪ Fin m) (seeds : Seeds (32^t)) (v : Fin m) :
     Seed.Tuple (Group (parent (d := 32) (t := t) extra) v) :=
-  relabel (groupOrder _ (paddedIndex m r 32 t) v)
-    (seeds _ (seed_size extra v))
+  relabel (localIndex extra v)
+    (seeds _ (Nat.add_le_add_left (residual_le_one extra v) _))
 
 def liftFamily (extra : Fin r ↪ Fin m) (p : Family (Fin m)) (seeds : Seeds (32^t)) :
     Family (Fin (m * 32^t + r)) :=
