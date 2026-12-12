@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPComposition
 import DeltaCircuitInteractive.PCPBlockDistance
 import DeltaCircuitInteractive.PCPPortCheck
 import DeltaCircuitInteractive.PCPCircuitHadamard
