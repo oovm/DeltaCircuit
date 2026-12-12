@@ -6,4 +6,5 @@ import DeltaCircuitInteractive.BLRTest
 import DeltaCircuitInteractive.BLRCharacters
 import DeltaCircuitInteractive.BLRWalsh
 import DeltaCircuitInteractive.BLRMoment
+import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.PCP
