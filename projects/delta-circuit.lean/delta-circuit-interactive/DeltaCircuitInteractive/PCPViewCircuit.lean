@@ -23,7 +23,7 @@ private theorem size_arithmetic (a D m : ℕ) :
   rw [show 2*(1728*((m+1)*3)) = 2*(1728*3)*(m+1) by ring, mul_pow, pow_succ]
   ring
 
-private theorem size_bound {m D y : ℕ}
+theorem size_bound {m D y : ℕ}
     (h : y ≤ Fintype.card (Link (CircuitSAT.Problem.Check m) 8) *
       (2 * (1728 * ((m+1)*3)))^D) :
     y ≤ coefficient D * (m+1)^(D+1) := by
