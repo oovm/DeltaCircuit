@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPRepetitionGraph
 import DeltaCircuitInteractive.PCPRepetitionGap
 import DeltaCircuitInteractive.PCPRepetitionCount
 import DeltaCircuitInteractive.PCPRepetition
