@@ -71,4 +71,5 @@ import DeltaCircuitBooleanComplexity.NonuniformAdvice
 import DeltaCircuitBooleanComplexity.ModFace
 import DeltaCircuitBooleanComplexity.ModAc0Lower
 import DeltaCircuitBooleanComplexity.ModAc0Separation
+import DeltaCircuitBooleanComplexity.ModPrimePeriodic
 import DeltaCircuitBooleanComplexity.ParityAC0
