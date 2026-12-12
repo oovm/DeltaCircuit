@@ -3,5 +3,6 @@
 -/
 import DeltaCircuitCommunicationComplexity.Basic
 import DeltaCircuitCommunicationComplexity.OneWayEquality
+import DeltaCircuitCommunicationComplexity.PublicCoinEquality
 import DeltaCircuitCommunicationComplexity.FoolingSet
 import DeltaCircuitCommunicationComplexity.RankBottleneck

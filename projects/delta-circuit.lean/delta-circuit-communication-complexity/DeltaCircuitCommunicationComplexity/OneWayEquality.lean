@@ -12,6 +12,8 @@ import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Data.Fintype.BigOperators
 
+import DeltaCircuit.Distinguishability
+
 namespace DeltaCircuit.CommunicationComplexity
 
 /-- Alice 发消息、Bob 本地决定输出的单向 equality 协议。 -/
@@ -41,19 +43,9 @@ theorem inputCount_le_messageCount_of_send_injective
 theorem send_injective_of_correct
     (protocol : OneWayEqualityProtocol inputCount messageCount)
     (correct : protocol.Correct) : Function.Injective protocol.send := by
-  intro left right sameMessage
-  by_contra different
-  have leftCorrect := correct left left
-  have rightCorrect := correct right left
-  simp only at leftCorrect
-  have rightDifferent : right ≠ left := fun equality => different equality.symm
-  have rightShouldBeFalse : decide (right = left) = false := by
-    simp [rightDifferent]
-  rw [rightShouldBeFalse] at rightCorrect
-  rw [sameMessage] at leftCorrect
-  rw [leftCorrect] at rightCorrect
-  simp only [decide_true] at rightCorrect
-  exact Bool.noConfusion rightCorrect
+  have factor : FactorsThrough (fun a b => decide (a = b)) protocol.send :=
+    ⟨protocol.output, correct⟩
+  exact factor.injective_of_separating (equality_responses_injective _)
 
 /-- equality 单向通信的显式消息长度下界 `n ≤ c`。 -/
 theorem messageCount_lower_bound
