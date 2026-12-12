@@ -10,6 +10,7 @@
 -/
 import DeltaCircuit.CircuitDAG
 import DeltaCircuit.DualRailCompiler
+import DeltaCircuit.ExactResponse
 import Mathlib.Algebra.Ring.Basic
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
@@ -78,5 +79,24 @@ theorem multiply_first_order_and_cross_term (R : Type*) [CommRing R]
     x * dy + y * dx + dx * dy =
       (x * dy + y * dx) + dx * dy := by
   abel
+
+theorem ring_changes_complete (R : Type*) [CommRing R] :
+    ChangeRepresentation (ringSpecification R) (fun _ _ => True) (· + ·) where
+  zero x := add_zero x
+  congruent h d := congrArg (· + d) h
+  covers x y _ := ⟨y - x, by abel⟩
+
+theorem addGate_exact (R : Type*) [CommRing R] :
+    (addGate R).IsExact (· + ·) := by
+  intro v d
+  change Fin 2 → R at v d
+  change (v 0 + v 1) + (d 0 + d 1) = (v 0 + d 0) + (v 1 + d 1)
+  abel
+
+theorem multiplyGate_exact (R : Type*) [CommRing R] :
+    (multiplyGate R).IsExact (· + ·) := by
+  intro v d
+  change Fin 2 → R at v d
+  exact (multiply_perturbation_expansion R (v 0) (v 1) (d 0) (d 1)).symm
 
 end DeltaCircuit.AlgebraicComplexity
