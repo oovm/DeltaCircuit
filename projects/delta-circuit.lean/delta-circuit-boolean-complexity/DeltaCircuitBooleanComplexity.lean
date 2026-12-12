@@ -44,4 +44,5 @@ import DeltaCircuitBooleanComplexity.SwitchingSubcube
 import DeltaCircuitBooleanComplexity.Ac0Frontier
 import DeltaCircuitBooleanComplexity.Ac0Iteration
 import DeltaCircuitBooleanComplexity.Ac0FormulaBound
+import DeltaCircuitBooleanComplexity.Ac0CircuitBound
 import DeltaCircuitBooleanComplexity.ParityAC0
