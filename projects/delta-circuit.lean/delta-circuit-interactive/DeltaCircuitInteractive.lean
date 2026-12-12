@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPExpansionSeedCount
 import DeltaCircuitInteractive.PCPExpansionEscape
 import DeltaCircuitInteractive.PCPViewThreeQuery
 import DeltaCircuitInteractive.PCPViewFormula
