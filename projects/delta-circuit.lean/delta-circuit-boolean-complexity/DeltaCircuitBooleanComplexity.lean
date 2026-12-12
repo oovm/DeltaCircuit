@@ -41,4 +41,5 @@ import DeltaCircuitBooleanComplexity.SwitchingLemmaRatio
 import DeltaCircuitBooleanComplexity.SwitchingLemmaLayer
 import DeltaCircuitBooleanComplexity.SwitchingNormalForm
 import DeltaCircuitBooleanComplexity.SwitchingSubcube
+import DeltaCircuitBooleanComplexity.Ac0Frontier
 import DeltaCircuitBooleanComplexity.ParityAC0
