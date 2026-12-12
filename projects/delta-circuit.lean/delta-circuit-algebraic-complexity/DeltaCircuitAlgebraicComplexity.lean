@@ -13,4 +13,5 @@ import DeltaCircuitAlgebraicComplexity.NisanHomogeneous
 import DeltaCircuitAlgebraicComplexity.NisanAffine
 import DeltaCircuitAlgebraicComplexity.MorgensternFFT
 import DeltaCircuitAlgebraicComplexity.NisanVBP
+import DeltaCircuitAlgebraicComplexity.ValiantResponse
 import DeltaCircuitAlgebraicComplexity.MatrixMultiplication
