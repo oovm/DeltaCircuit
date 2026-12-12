@@ -19,6 +19,9 @@ theorem decode_encode_bad (dnf : Dnf inputCount) (restriction : RandomRestrictio
       (gamma : Fin inputCount → Bool) (consumed : List (Fin inputCount × Bool))
       (decoded : RandomRestriction inputCount),
       path.length = depth ∧
+      (∀ entry ∈ path, entry.1 ∈ restriction.free) ∧
+      (path.map Prod.fst).Nodup ∧
+      advice.length = depth ∧
       encodeFrom dnf restriction.asFunction (fun _ => false) path = (advice, gamma, consumed) ∧
       decode dnf (RandomRestriction.image restriction path gamma) advice = some decoded ∧
       decoded.free = restriction.free ∧
@@ -83,8 +86,8 @@ theorem decode_encode_bad (dnf : Dnf inputCount) (restriction : RandomRestrictio
     unfold encodeFrom
     rw [pathLength]
     exact encodeEq
-  refine ⟨path, advice, gammaFinal, consumed, decoded, pathLength, encodeResult, decodeResult,
-    ?_, ?_⟩
+  refine ⟨path, advice, gammaFinal, consumed, decoded, pathLength, pathFreeMembership, nodupPath,
+    adviceLength.trans pathLength, encodeResult, decodeResult, ?_, ?_⟩
   · show (RandomRestriction.image restriction path gammaFinal).free ∪ recovered.toFinset =
       restriction.free
     rw [RandomRestriction.image_free, recoveredEq]
