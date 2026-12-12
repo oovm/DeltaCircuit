@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPCircuitGraph
 import DeltaCircuitInteractive.PCPCircuitScore
 import DeltaCircuitInteractive.PCPCircuitSAT
 import DeltaCircuitInteractive.PCPWireTest
