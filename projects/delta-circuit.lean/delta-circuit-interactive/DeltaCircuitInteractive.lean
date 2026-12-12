@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPCircuitInstance
 import DeltaCircuitInteractive.PCPConstraintGap
 import DeltaCircuitInteractive.PCPFixedAlphabet
 import DeltaCircuitInteractive.PCPNineView
