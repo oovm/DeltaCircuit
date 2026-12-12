@@ -5,6 +5,7 @@ namespace DeltaCircuit.BooleanComplexity.ModPrime
 
 variable {p q m t : Nat} [Fact p.Prime] {c : BoolCircuit}
 
+omit [Fact p.Prime] in
 /-- Charge the extra q-1 suffix bits only when comparing the two cube sizes. -/
 theorem residue_size_of_counts {e s D : Nat} (hq : 2 ≤ q) (pos : 0 < m)
     (room : 2*D*D ≤ m) (lower : (2*m).choose (m-D) ≤ e)

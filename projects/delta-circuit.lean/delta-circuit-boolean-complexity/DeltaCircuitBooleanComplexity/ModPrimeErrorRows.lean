@@ -21,7 +21,7 @@ theorem sum_fiberWeight (hq : 2 ≤ q) (a : Nat) (w : Slice m r → ZMod p)
   rw [sum_eq_single (probe hq a t.val v)]
   · simp
   · intro x _ ne
-    rw [if_neg (Ne.symm ne), zero_mul]
+    rw [ite_eq_right (Ne.symm ne), zero_mul]
   · exact fun h => (h (mem_univ _)).elim
 
 theorem fiberWeight_off (hq : 2 ≤ q) (a : Nat) (w : Slice m r → ZMod p)
@@ -33,7 +33,7 @@ theorem fiberWeight_off (hq : 2 ≤ q) (a : Nat) (w : Slice m r → ZMod p)
     intro eq
     apply off
     rw [← eq, readLeft_probe]
-  rw [if_neg ne]
+  rw [ite_eq_right ne]
 
 noncomputable def errorRows (hq : 2 ≤ q) (a : Nat) (P : Poly p (Fin (m+(q-1))))
     (w : Slice m r → ZMod p) (x : {x // error (modGate q) P x}) : ZMod p :=

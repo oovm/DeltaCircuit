@@ -8,7 +8,7 @@ open Finset
 variable {p q m : Nat}
 
 theorem weight_vertex (v : Finset (Fin m)) : inputWeight (vertex v) = v.card := by
-  simp [inputWeight, vertex, ← sum_filter]
+  simp [inputWeight, vertex]
 
 /-- q-1 extra ports suffice for any prescribed shift modulo q. -/
 private theorem suffix_exists (hq : 2 ≤ q) (k : Nat) :
