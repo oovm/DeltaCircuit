@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPSchedule
 import DeltaCircuitInteractive.PCPCompression
 import DeltaCircuitInteractive.PCPProofEncoding
 import DeltaCircuitInteractive.PCPProofSupport
