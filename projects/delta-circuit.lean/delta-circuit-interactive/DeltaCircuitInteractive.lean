@@ -10,6 +10,7 @@ import DeltaCircuitInteractive.BLRSoundness
 import DeltaCircuitInteractive.BLRDistance
 import DeltaCircuitInteractive.BLRProbe
 import DeltaCircuitInteractive.PCP
+import DeltaCircuitInteractive.PCPPathGraph
 import DeltaCircuitInteractive.PCPPathScore
 import DeltaCircuitInteractive.PCPPathConstraints
 import DeltaCircuitInteractive.PCPTranscript
