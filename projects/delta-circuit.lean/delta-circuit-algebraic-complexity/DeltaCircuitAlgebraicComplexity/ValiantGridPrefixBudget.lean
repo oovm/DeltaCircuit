@@ -1,4 +1,4 @@
-import DeltaCircuitAlgebraicComplexity.ValiantGridPrefixTest
+import DeltaCircuitAlgebraicComplexity.ValiantGridJointColumns
 
 /-! Splitting off m copies makes every joint test on the prefix available
 for a linear number of selector bits. The same suffix floor applies to
@@ -65,8 +65,9 @@ def TestedPair (x y : Format (Arena d) K) (k : ℕ) (p L : ℝ) : Prop :=
     (∑ i, f i) = tensor x.data y.data ∧ (∀ i, Within 1 p (f i)) ∧
     (∀ v : Module.Dual K (Tensor (Arena d) x.alphabet K), v x.data = 1 →
       Essential L (fun i => prefixTest v (f i))) ∧
-    ∀ s : Finset (Fin k), s.Nonempty →
-      x.data ∈ Submodule.span K (Set.range (columnAt (∑ i ∈ s, f i)))
+    (∀ s : Finset (Fin k), s.Nonempty →
+      x.data ∈ Submodule.span K (Set.range (columnAt (∑ i ∈ s, f i)))) ∧
+    Isolates f x.data
 
 theorem discounted.tested (h : discounted d K γ (m+n) k) (hd : 0 < d) (hp : 0 < γ)
     (bit : Single 1 (allBit d K) q) (room : probeRate (fullBlock d K) q * m ≤ (γ-η)*n)
@@ -83,7 +84,8 @@ theorem discounted.tested (h : discounted d K γ (m+n) k) (hd : 0 < d) (hp : 0 <
     (f := tensor x.data y.data) pair
   have test := essential_test sum w bit (.inr (⟨0,hd⟩,true)) (prefix_count z m)
     (prefix_pay z bit.pos hp room) few
-  exact ⟨f,sum,w,test,prefix_in_span _ test⟩
+  exact ⟨f,sum,w,test,prefix_in_span _ test,joint_isolation sum w bit (.inr (⟨0,hd⟩,true))
+    (prefix_count z m) (prefix_pay z bit.pos hp room) few⟩
 
 theorem tested_recurrence (a : ∃ j, recurring d K j) (hd : 0 < d) :
     ∃ k ≥ 2, ∃ γ : ℝ, 0 < γ ∧ ∀ η : ℝ, 0 < η → η < γ →
