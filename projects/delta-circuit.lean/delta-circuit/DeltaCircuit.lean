@@ -9,6 +9,7 @@ DeltaCircuit 基库公共入口。
 * `DeltaCircuit.CollisionBottleneck`：透明割集上的扰动零传播与瓶颈原理。
 * `DeltaCircuit.ExactResponse`：双轨执行存在性与两次真实运行的相容性。
 * `DeltaCircuit.Distinguishability`：模拟预序的单调见证与精确有限接口容量。
+* `DeltaCircuit.ContextCost`：共同上下文中的替换代价与可达性。
 -/
 import DeltaCircuit.Perturbation
 import DeltaCircuit.CircuitDAG
@@ -21,4 +22,5 @@ import DeltaCircuit.ObservableCut
 import DeltaCircuit.TransparentResponse
 import DeltaCircuit.ResponseCapacity
 import DeltaCircuit.BudgetWitness
+import DeltaCircuit.ContextCost
 import DeltaCircuit.AdaptiveProbe
