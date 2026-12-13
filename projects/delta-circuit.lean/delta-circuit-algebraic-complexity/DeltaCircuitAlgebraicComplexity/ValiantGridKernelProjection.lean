@@ -1,4 +1,4 @@
-import DeltaCircuitAlgebraicComplexity.ValiantGridChargedPrefix
+import DeltaCircuitAlgebraicComplexity.ValiantGridSparseKernel
 
 /-! Both projections of one support control the same flattening. A box of
 allowed letters bounds them simultaneously, without factoring the kernel. -/
