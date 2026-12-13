@@ -45,6 +45,6 @@ theorem KernelRecord.no_loss {σ : Fin d → Bool} {v : (b → A) → K}
     kernelRank b σ v h u ≤ 1 := by
   obtain ⟨_,_,_,m,_,le,budget⟩ := rec
   rw [Finset.sum_empty] at le
-  exact ((budget.2 h u).trans (min_le_left _ _)).trans (Nat.add_le_add_right le 1)
+  exact ((budget.2.1 h u).trans (min_le_left _ _)).trans (Nat.add_le_add_right le 1)
 
 end DeltaCircuit.AlgebraicComplexity.Valiant.Chain.Network.Grid

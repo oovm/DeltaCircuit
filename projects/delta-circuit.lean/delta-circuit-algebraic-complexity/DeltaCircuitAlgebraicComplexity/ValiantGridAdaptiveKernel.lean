@@ -1,4 +1,4 @@
-import DeltaCircuitAlgebraicComplexity.ValiantGridSparseKernel
+import DeltaCircuitAlgebraicComplexity.ValiantGridBoxKernel
 
 /-! Choose the eliminating relation after observing the failed sum. Its
 support and every later flattening rank are at most one plus that sum's rank. -/
@@ -20,23 +20,29 @@ theorem WordSum.initial_rank (src : WordSum A z s t) : RankSum A z s t (fun _ _ 
   exact ⟨f,sum,fun a ha h u => by simpa only [one_mul] using cap a ha h u trivial⟩
 
 def RankBudget (b : Finset (Fin d)) (σ : Fin d → Bool) (v : (b → A) → K) (m : ℕ) : Prop :=
-  (∃ x, v x = 1) ∧ ∀ h u,
-    kernelRank b σ v h u ≤ min (m+1) ((Fintype.card A)^(splitLoss b σ h u))
+  (∃ x, v x = 1) ∧ (∀ h u,
+    kernelRank b σ v h u ≤ min (m+1) ((Fintype.card A)^(splitLoss b σ h u))) ∧
+    BoxWitness b σ v m (fun _ => Fintype.card A)
+
+omit [Nonempty A] in
+theorem RankBudget.free {σ : Fin d → Bool} {v : (b → A) → K} {m : ℕ}
+    (budget : RankBudget b σ v m) (small : m < Fintype.card A)
+    (h : Arena d → ℝ) (r : ℝ) : kernelRank b σ v h r ≤ 1 := by
+  rcases isEmpty_or_nonempty b with empty | ne
+  · obtain ⟨_,bound,w,_,lt,_⟩ := budget
+    rw [Fintype.prod_empty] at lt
+    exact ((bound h r).trans (min_le_left _ _)).trans (Nat.succ_le_of_lt lt)
+  · exact budget.2.2.free ⟨Classical.choice ne,small⟩ h r
 
 omit [Nonempty A] in
 theorem sparse_eliminator {σ : Fin d → Bool} {f : Tensor (Arena d) A K}
     (small : (blockMatrix b σ f).rank < (Fintype.card A)^b.card) :
     ∃ (v : (b → A) → K) (x : b → A), v x = 1 ∧ contractBlock b σ v x f = 0 ∧
       RankBudget b σ v (blockMatrix b σ f).rank := by
-  classical
-  have room : (blockMatrix b σ f).rank + 1 ≤ (Finset.univ : Finset (b → A)).card := by
-    rw [Finset.card_univ,Fintype.card_fun,Fintype.card_coe]
-    exact small
-  obtain ⟨w,_,size⟩ := Finset.exists_subset_card_eq room
-  obtain ⟨v,x,norm,supp,kill⟩ := supported_block (σ := σ) (f := f) w
-    (by rw [size]; exact Nat.lt_succ_self _)
-  exact ⟨v,x,norm,kill,⟨x,norm⟩,fun h u =>
-    le_min ((kernelRank_support σ v w supp h u).trans_eq size) (kernelRank_le σ v h u)⟩
+  have room : (blockMatrix b σ f).rank < ∏ _ : b, Fintype.card A := by
+    simpa only [Finset.prod_const,Finset.card_univ,Fintype.card_coe] using small
+  obtain ⟨v,x,norm,kill,cap,box⟩ := boxed_eliminator (fun _ => le_rfl) room
+  exact ⟨v,x,norm,kill,⟨x,norm⟩,fun h r => le_min (cap h r) (kernelRank_le σ v h r),box⟩
 
 theorem RankSum.cancel [DecidableEq I] (src : RankSum A z s t P) (sub : b ⊆ s)
     (σ : Fin d → Bool) (g : Finset I) (inc : g ⊆ t)
