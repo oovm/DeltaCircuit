@@ -25,4 +25,5 @@ import DeltaCircuit.ResponseCapacity
 import DeltaCircuit.BudgetWitness
 import DeltaCircuit.ContextCost
 import DeltaCircuit.JointResponse
+import DeltaCircuit.JointSamples
 import DeltaCircuit.AdaptiveProbe
