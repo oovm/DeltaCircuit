@@ -28,4 +28,5 @@ import DeltaCircuit.JointResponse
 import DeltaCircuit.JointSamples
 import DeltaCircuit.ResidualSamples
 import DeltaCircuit.OperatorSamples
+import DeltaCircuit.OperatorPool
 import DeltaCircuit.AdaptiveProbe
