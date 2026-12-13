@@ -56,21 +56,43 @@ theorem hub_level (K : Type) [Field K] (g : Grid d) (i j : Fin (d+1))
   let := (signal K g (fun a => a = .inl i ∨ a = .inl j)).finite
   exact Cut.monotone (Equiv.sumCompl fun a => h a < t) m
 
+theorem hub_constant_level (K : Type) [Field K] (g : Grid d)
+    (h : Arena d → ℝ) (t v : ℝ) (fixed : ∀ i, h (place g (.inl (.inl i))) = v) :
+    levelRank h t (signal K g (members d (Loop.trunk d))) = 1 := by
+  classical
+  have fits : ∀ k ∈ (Loop.trunk d).slots, k ≤ d := by simp [trunk_slots]
+  rw [signal_level K g (member_exists _ fits),ite_eq_right]
+  rintro ⟨⟨i | i,hi,l⟩,⟨j | j,hj,r⟩⟩
+  · rw [fixed] at l r
+    exact r l
+  · exact False.elim hj
+  · exact False.elim hi
+  · exact False.elim hi
+
 theorem route_stock (K : Type) [Field K] (c : ℝ) (g : Grid d)
     (free : width d (read g) (Loop.trunk d) = 0) (i j : Port d) :
     ∃ z, Stock d K c z (Real.exp ((lengthAt d (read g) (stepSize d) i +
       lengthAt d (read g) (stepSize d) j) / c)) ∧
-      ∀ h t, crossing h t (.inr i) (.inr j) ≤ levelRank h t z := by
+      (∀ h t, crossing h t (.inr i) (.inr j) ≤ levelRank h t z) ∧
+      ∀ h t v, (∀ a, h (place g (.inl (.inl a))) = v) →
+        h (.inr i) = v → h (.inr j) = v → levelRank h t z = 1 := by
   have fits : ∀ k ∈ (Loop.trunk d).slots, k ≤ d := by simp [trunk_slots]
   have s := ((Stock.empty (c := c) (K := K) |>.push (.link g i)).push
     (.diagonal g (Loop.trunk d) fits)).push (.link g j)
   rw [free,mul_zero,zero_div,Real.exp_zero,mul_one,one_mul,← Real.exp_add,
     ← add_div,add_comm (lengthAt d (read g) (stepSize d) j)] at s
-  refine ⟨_,s,fun h t => ?_⟩
-  have one : levelRank h t (oneBox (Arena d) K) = 1 := Cut.unit_value _ K
-  rw [levelRank_pair_eq,levelRank_pair_eq,levelRank_pair_eq,one,one_mul,
-    signal_pair_level,signal_pair_level]
-  exact (crossing_path h t _ _ _ _).trans
-    (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (hub_level K g (endpoint i) (endpoint j) h t)))
+  have one (h : Arena d → ℝ) (t : ℝ) : levelRank h t (oneBox (Arena d) K) = 1 :=
+    Cut.unit_value _ K
+  refine ⟨_,s,?_,?_⟩
+  · intro h t
+    rw [levelRank_pair_eq,levelRank_pair_eq,levelRank_pair_eq,one,one_mul,
+      signal_pair_level,signal_pair_level]
+    exact (crossing_path h t _ _ _ _).trans
+      (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (hub_level K g (endpoint i) (endpoint j) h t)))
+  · intro h t v fixed l r
+    rw [levelRank_pair_eq,levelRank_pair_eq,levelRank_pair_eq,one,one_mul,
+      signal_pair_level,signal_pair_level,hub_constant_level K g h t v fixed]
+    change crossing h t _ (.inr i) * 1 * crossing h t _ (.inr j) = 1
+    simp [crossing,fixed,l,r]
 
 end DeltaCircuit.AlgebraicComplexity.Valiant.Chain.Network.Grid

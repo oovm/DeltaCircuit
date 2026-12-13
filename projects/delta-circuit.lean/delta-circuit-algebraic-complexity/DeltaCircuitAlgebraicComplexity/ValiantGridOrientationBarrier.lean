@@ -31,7 +31,7 @@ theorem two_profiles_discount (K : Type) [Field K] (hc : 0 < c) (hd : 3 ≤ d) :
   let i : Fin d := ⟨0,by omega⟩
   let j : Fin d := ⟨1,by omega⟩
   have ne : i ≠ j := by intro e; have a := congrArg Fin.val e; simp [i,j] at a
-  choose u q stock price covers using cheap_cross_block K hc hd i j ne
+  choose u q stock price _one covers using cheap_cross_block K hc hd i j ne
   refine ⟨max (q false) (q true),(stock false).pos.trans_le (le_max_left _ _),
     max_lt (price false) (price true),?_⟩
   intro N
