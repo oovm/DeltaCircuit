@@ -1,4 +1,5 @@
 import DeltaCircuitAlgebraicComplexity.ValiantGridPrefixTest
+import DeltaCircuit.JointResponse
 
 /-! One joint suffix functional isolates any prescribed summand. If the
 required vector is outside the joint column span, a separating functional
@@ -33,27 +34,23 @@ theorem separate_probes {x : Tensor (Arena d) A K} {y : Tensor (Arena d) B K}
   unfold Isolates at bad
   push Not at bad
   obtain ⟨j,out⟩ := bad
-  obtain ⟨u,ne,kill⟩ := Submodule.exists_le_ker_of_notMem out
-  let w : Module.Dual K (Fin k → Tensor (Arena d) A K) := (u (Pi.single j x))⁻¹ • u
-  let e (i : Fin k) : Tensor (Arena d) A K →ₗ[K] (Fin k → Tensor (Arena d) A K) :=
-    LinearMap.single K (fun _ => Tensor (Arena d) A K) i
-  have one : w (e j x) = 1 := by
-    change (u (Pi.single j x))⁻¹ * u (Pi.single j x) = 1
-    exact inv_mul_cancel₀ ne
-  refine ⟨j,fun i => w.comp (e j - e i),by simp,?_⟩
+  obtain ⟨v,z,ok⟩ := JointResponse.delete_of_not_reads (joint_column_total sum)
+    (j := j) out
+  refine ⟨j,v,z,?_⟩
   funext b
-  have zero : w (jointColumn f b) = 0 := by
-    have eq : u (jointColumn f b) = 0 :=
-      LinearMap.mem_ker.mp (kill (Submodule.subset_span (Set.mem_range_self b)))
-    simp [w,eq]
-  have diag : (∑ i, e i (jointColumn f b i)) = jointColumn f b := by
-    funext i
-    rw [Finset.sum_apply]
-    exact Fintype.sum_pi_single i (jointColumn f b)
   rw [Finset.sum_apply]
-  change (∑ i, w (e j (jointColumn f b i) - e i (jointColumn f b i))) = _
-  rw [← map_sum,Finset.sum_sub_distrib,diag,← map_sum,joint_column_total sum,map_sub,zero,
-    sub_zero,map_smul,map_smul,one,smul_eq_mul,mul_one]
+  exact ok b
+
+omit [Fintype A] [Fintype B] in
+theorem Isolates.forced {x : Tensor (Arena d) A K} {y : Tensor (Arena d) B K}
+    (h : Isolates f x) (sum : (∑ i, f i) = tensor x y) (ne : x ≠ 0)
+    (v : Fin k → Module.Dual K (Tensor (Arena d) A K))
+    (same : (∑ i, prefixTest (v i) (f i)) = y) (j : Fin k) : v j x = 1 := by
+  apply JointResponse.Reads.forced (h j) (joint_column_total sum) v _ ne
+  intro b
+  have eq := congrFun same b
+  rw [Finset.sum_apply] at eq
+  exact eq
 
 theorem joint_isolation {x : Tensor (Arena d) A K} {y : Tensor (Arena d) B K}
     (sum : (∑ i, f i) = tensor x y) (within : ∀ i, Within 1 p (f i))
