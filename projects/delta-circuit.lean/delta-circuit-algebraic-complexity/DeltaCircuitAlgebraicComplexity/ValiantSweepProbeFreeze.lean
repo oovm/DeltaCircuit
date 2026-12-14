@@ -33,10 +33,10 @@ theorem stamp_after (K : Type) [Field K] (a : Q) (keep : KeepsJoins φ)
   funext x y
   by_cases eq : stamp a e b (join c (φ x) (φ y)) = t <;> simp [cutTable,keep c,eq]
 
-theorem fill_from_freezes (a : Q) (keep : KeepsJoins φ) (one : Separated (cutTable e f) 1)
+theorem fill_from_branches {q : ℕ} (a : Q) (keep : KeepsJoins φ) (one : Separated (cutTable e f) 1)
     (rows : ∀ y, FillsAt c s (fun x => φ (join e x y)) f)
-    (cols : ∀ x, FillsAt c s (fun y => φ (join e x y)) f) :
-    FillsAt c (probeBudget s) φ f := by
+    (cols : ∀ x, FillsAt c q (fun y => φ (join e x y)) f) :
+    FillsAt c (branchBudget s q) φ f := by
   by_cases hit : ∃ b, Off (φ b) ∧ f (φ b) ≠ 0
   · obtain ⟨b,bad,nz⟩ := hit
     obtain ⟨u,v,eq⟩ := one_product one
@@ -63,5 +63,11 @@ theorem fill_from_freezes (a : Q) (keep : KeepsJoins φ) (one : Separated (cutTa
     exact ⟨g,low,fun z hz => (hg z (by simpa only [R,same] using hz)).trans (diag _).symm⟩
   refine ⟨fun _ => 0,⟨0,Nat.zero_le _,Separated.zero⟩,fun z hz => ?_⟩
   exact (Classical.byContradiction fun ne => hit ⟨z,hz,ne⟩ : f (φ z) = 0).symm
+
+theorem fill_from_freezes (a : Q) (keep : KeepsJoins φ) (one : Separated (cutTable e f) 1)
+    (rows : ∀ y, FillsAt c s (fun x => φ (join e x y)) f)
+    (cols : ∀ x, FillsAt c s (fun y => φ (join e x y)) f) :
+    FillsAt c (probeBudget s) φ f := by
+  exact fill_from_branches a keep one rows cols
 
 end DeltaCircuit.AlgebraicComplexity.Valiant.Chain.Sweep

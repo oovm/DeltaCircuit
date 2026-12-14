@@ -12,6 +12,8 @@ variable {B Q K : Type} [Field K] {d s : ℕ} {c : Side}
   {R : Ports Q d → Ports Q d → Prop} {P D : Ports Q d → B}
   {U V : Ports Q d → K} {H : Ports Q d → Ports Q d → K} {b : Ports Q d}
 
+def branchBudget (s t : ℕ) := (s+(s+s)) * (t+(t+t))
+
 def probeBudget (s : ℕ) := (s+(s+s)) * (s+(s+s))
 
 theorem read_product {t : ℕ} (left : Readable c s U) (right : Readable c t V) :
@@ -20,14 +22,14 @@ theorem read_product {t : ℕ} (left : Readable c s U) (right : Readable c t V) 
   obtain ⟨u,lu,cu⟩ := right
   exact ⟨_,Nat.mul_le_mul lr lu,cr.mul cu⟩
 
-theorem probe_exception
+theorem probe_exception {q : ℕ}
     (glue : ∀ x y z w, ¬ R x y → ¬ R z w → D y = D w → ¬ R x w)
     (mask : ∀ t, Separated (cutTable c (fun z => if D z = t then (1 : K) else 0)) 1)
     (ok : ∀ x y, R x y → H x y = U x * V y)
-    (row : Readable c s (fun x => H x b)) (col : Readable c s (H b))
+    (row : Readable c s (fun x => H x b)) (col : Readable c q (H b))
     (good : R b b) (ub : U b ≠ 0) (vb : V b ≠ 0)
     (stuck : (∃ x, ¬ R x b) ∧ ∀ y, V y ≠ 0 → D y = D b ∧ ∀ x, R x y ↔ R x b) :
-    ∃ f, Readable c (probeBudget s) f ∧ ∀ x, R x x → f x = U x * V x := by
+    ∃ f, Readable c (branchBudget s q) f ∧ ∀ x, R x x → f x = U x * V x := by
   obtain ⟨⟨z,hz⟩,all⟩ := stuck
   have recover : V = fun x => (if D x = D b then (1 : K) else 0) * (H b x * (U b)⁻¹) := by
     funext x
@@ -36,7 +38,7 @@ theorem probe_exception
       rw [ite_eq_left same,one_mul,ok _ _ hit,mul_comm (U b),mul_assoc,mul_inv_cancel₀ ub,mul_one]
     · have vanish : V x = 0 := Classical.byContradiction fun ne => same (all x ne).1
       rw [ite_eq_right same,zero_mul,vanish]
-  have right : Readable c s V := by
+  have right : Readable c q V := by
     rw [recover]
     have m : Readable c 1 (fun x => if D x = D b then (1 : K) else 0) := ⟨1,le_rfl,mask _⟩
     simpa only [one_mul] using read_product m (read_scale col (U b)⁻¹)
