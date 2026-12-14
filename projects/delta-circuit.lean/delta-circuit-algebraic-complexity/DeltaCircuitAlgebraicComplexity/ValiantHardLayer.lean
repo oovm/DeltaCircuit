@@ -102,7 +102,7 @@ theorem hardest (m : Mode) (p : MvPolynomial σ K) (D : ℕ) :
       · have le : b ≤ s := (lt_of_not_ge (fun e => no (a.mono e))).le
         exact h s (yes.mono le) j (by omega)
 
-private theorem bounded_add {f g : ℕ → ℕ} (hf : Bounded f) (hg : Bounded g) :
+theorem bounded_add {f g : ℕ → ℕ} (hf : Bounded f) (hg : Bounded g) :
     Bounded (fun n => f n + g n) := by
   obtain ⟨a, d, h⟩ := hf
   obtain ⟨b, e, k⟩ := hg
@@ -112,7 +112,7 @@ private theorem bounded_add {f g : ℕ → ℕ} (hf : Bounded f) (hg : Bounded g
     ((h n).trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by omega) (le_max_left ..))))
     ((k n).trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by omega) (le_max_right ..))))
 
-private theorem bounded_mul {f g : ℕ → ℕ} (hf : Bounded f) (hg : Bounded g) :
+theorem bounded_mul {f g : ℕ → ℕ} (hf : Bounded f) (hg : Bounded g) :
     Bounded (fun n => f n * g n) := by
   obtain ⟨a, d, h⟩ := hf
   obtain ⟨b, e, k⟩ := hg
@@ -120,7 +120,7 @@ private theorem bounded_mul {f g : ℕ → ℕ} (hf : Bounded f) (hg : Bounded g
   rw [pow_add, mul_mul_mul_comm a b]
   exact Nat.mul_le_mul (h n) (k n)
 
-private theorem constant (c : ℕ) : Bounded (fun _ => c) :=
+theorem constant (c : ℕ) : Bounded (fun _ => c) :=
   ⟨c, 0, fun _ => by simp⟩
 
 /-- At each length fix the layer before quantifying over budgets. -/
