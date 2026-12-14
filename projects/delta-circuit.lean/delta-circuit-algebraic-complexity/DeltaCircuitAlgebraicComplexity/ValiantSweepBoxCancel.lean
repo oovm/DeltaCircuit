@@ -14,15 +14,22 @@ variable {I J X Y Q K : Type} [Field K] [Fintype J] {d n : ℕ} {a b : Q}
 def boxRow (g : J → Ports Q d → K) (i : J) (c : Side) (L T : Ports Q d → Prop)
     (j : J) := masked L T (fun x y => (g i * g j) (join c x y))
 
-theorem box_zero_sum
-    (eq : ∀ z, target K (List.range (d+1)) a b (input a b z) = ∑ i, g i z)
+theorem quiet_box_sum
+    (quiet : ∀ z, Off z → ∑ i, g i z = 0)
     {L T : Ports Q d → Prop} (off : ∀ x y, L x → T y → Off (join c x y))
     (i : J) (x y : Ports Q d) : ∑ j, boxRow g i c L T j x y = 0 := by
   by_cases inside : L x ∧ T y
   · have bad := off x y inside.1 inside.2
-    simp only [boxRow,masked,ite_eq_left inside,Pi.mul_apply,← mul_sum,← eq,
-      diagonal_input,ite_eq_right bad,mul_zero]
+    simp only [boxRow,masked,ite_eq_left inside,Pi.mul_apply,← mul_sum,quiet _ bad,mul_zero]
   · simp [boxRow,masked,inside]
+
+theorem box_zero_sum
+    (eq : ∀ z, target K (List.range (d+1)) a b (input a b z) = ∑ i, g i z)
+    {L T : Ports Q d → Prop} (off : ∀ x y, L x → T y → Off (join c x y))
+    (i : J) (x y : Ports Q d) : ∑ j, boxRow g i c L T j x y = 0 := by
+  have quiet (z) (bad : Off z) : ∑ i, g i z = 0 := by
+    rw [← eq,diagonal_input,ite_eq_right bad]
+  exact quiet_box_sum quiet off i x y
 
 theorem box_cancel_budget (zero : ∀ x y, ∑ k, F k x y = 0) (high : BoxHigh (F j) n)
     (S : Finset I) (U : I → X → Y → K) {r : I → ℕ}

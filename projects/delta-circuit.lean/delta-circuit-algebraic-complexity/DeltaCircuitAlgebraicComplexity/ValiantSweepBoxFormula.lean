@@ -19,8 +19,8 @@ def BoxPairSource (g : Atom d t → Ports Q d → K) (m n : ℕ) : Prop :=
       BoxHigh (boxRow g i c L T k) n
 
 omit [Fintype Q] in
-theorem box_pair_of_source {g : Atom d t → Ports Q d → K} (pure : Pure g)
-    (eq : ∀ z, target K (List.range (d+1)) a b (input a b z) = ∑ i, g i z)
+theorem quiet_box_pair {g : Atom d t → Ports Q d → K} (pure : Pure g)
+    (a : Q) (quiet : ∀ z, Off z → ∑ i, g i z = 0)
     (source : UnfillableSource g m u) (pos : 1 ≤ n)
     (enough : let N := Fintype.card (Atom d t) * n; N * (N+2) ≤ u) :
     BoxPairSource g m n := by
@@ -31,7 +31,7 @@ theorem box_pair_of_source {g : Atom d t → Ports Q d → K} (pure : Pure g)
   have lower : Unfillable (g i * g j) c (N*(N+2)) :=
     fun h ok r cost => lt_of_le_of_lt enough (hard h ok r cost)
   obtain ⟨L,T,off,first⟩ := unfillable_rectangle (line (fun _ => a)) lower
-  have zero := box_zero_sum eq off i
+  have zero := quiet_box_sum quiet off i
   have major : BoxHigh (boxRow g i c L T j) (Fintype.card (Atom d t) * n) := first
   obtain ⟨k,diff,second⟩ := box_second_partner zero major
   have ik : i ≠ k := by
@@ -39,6 +39,16 @@ theorem box_pair_of_source {g : Atom d t → Ports Q d → K} (pure : Pure g)
     have one := pure i c fits
     exact pos.not_gt (second 1 (masked_cost L T (one.mul one)))
   exact ⟨j,k,L,T,ne,ik,Ne.symm diff,off,zero,major,second⟩
+
+omit [Fintype Q] in
+theorem box_pair_of_source {g : Atom d t → Ports Q d → K} (pure : Pure g)
+    (eq : ∀ z, target K (List.range (d+1)) a b (input a b z) = ∑ i, g i z)
+    (source : UnfillableSource g m u) (pos : 1 ≤ n)
+    (enough : let N := Fintype.card (Atom d t) * n; N * (N+2) ≤ u) :
+    BoxPairSource g m n := by
+  have quiet (z) (bad : Off z) : ∑ i, g i z = 0 := by
+    rw [← eq,diagonal_input,ite_eq_right bad]
+  exact quiet_box_pair pure a quiet source pos enough
 
 theorem box_power {w G p h : ℕ} (wide : 3 ≤ w) (few : G ≤ w^p) :
     G*w^h * (G*w^h + 2) ≤ w^((p+h)*2+1) := by
