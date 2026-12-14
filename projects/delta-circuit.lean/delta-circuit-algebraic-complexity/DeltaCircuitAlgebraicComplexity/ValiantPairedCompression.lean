@@ -133,4 +133,30 @@ theorem product_balance (A B C D : EndMat V K) (H J : Op V K) (b : ℕ)
   rw [← l,← r]
   exact ⟨x.trans (Nat.add_le_add le_rfl cost),y.trans (Nat.add_le_add le_rfl cost)⟩
 
+/-- Select independent input and output windows in the same sum.
+Each window may cross sides, or stay on the same side. -/
+theorem window_balance (A B C D L M N O L' M' N' O' : EndMat V K)
+    (H J : Op V K) (b : ℕ) (hj : H*J = 1) (jh : J*H = 1)
+    (cost : ((A ⊗ₖ B)*H + H*(C ⊗ₖ D)).rank ≤ b)
+    (left : (L ⊗ₖ M)*H = H*(L' ⊗ₖ M'))
+    (right : (N ⊗ₖ O)*H = H*(N' ⊗ₖ O')) :
+    let u := (L*A*N).rank*(M*B*O).rank
+    let v := (L'*C*N').rank*(M'*D*O').rank
+    u ≤ v + b ∧ v ≤ u + b := by
+  let X := L ⊗ₖ M
+  let Y := N' ⊗ₖ O'
+  let F := (A ⊗ₖ B)*H
+  let G := H*(C ⊗ₖ D)
+  have a : X*F*Y = ((L*A*N) ⊗ₖ (M*B*O))*H := by
+    unfold X F Y
+    rw [← Matrix.mul_assoc,Matrix.mul_assoc _ H,← right,← Matrix.mul_assoc,
+      ← mul_kronecker_mul,← mul_kronecker_mul]
+  have c : X*G*Y = H*((L'*C*N') ⊗ₖ (M'*D*O')) := by
+    unfold X G Y
+    rw [← Matrix.mul_assoc,left,Matrix.mul_assoc H,Matrix.mul_assoc H,
+      ← mul_kronecker_mul,← mul_kronecker_mul]
+  have z := (rank_mul_le_left (X*(F+G)) Y).trans ((rank_mul_le_right _ _).trans cost)
+  rw [Matrix.mul_add,Matrix.add_mul,a,c] at z
+  exact product_balance _ _ _ _ H J b hj jh z
+
 end DeltaCircuit.AlgebraicComplexity.Valiant.Chain.Network.Grid.CrossRead
