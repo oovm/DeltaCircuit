@@ -11,22 +11,24 @@ open scoped Classical
 variable {R J W K : Type} [Field K] [Fintype R] [Fintype J] [Fintype W]
   {d q m : ℕ} {a b : W} {terms : J → (ℕ → Var ℕ W) → K}
 
-theorem covered (pos : 0 < q) (room : q ^ Fintype.card R ≤ Fintype.card W)
-    (cuts : R → Cut) (large : ∀ i, m ≤ (boundary (cuts i) d).card)
+theorem sparse (pos : 0 < q) (cuts : R → Cut)
+    (room : ∀ i, q ^ (active d cuts i).card ≤ Fintype.card W)
+    (large : ∀ i, m ≤ (boundary (cuts i) d).card)
     (blocks : J → List (List ℕ)) (locality : ∀ j, Factored (blocks j) (terms j))
     (cover : ∀ j, ∃ i, BlockCut.Respects (cuts i) (blocks j))
     (eq : ∀ z, target K (List.range (d+1)) a b z = ∑ j, terms j (pick z)) :
     q ^ m ≤ Fintype.card J := by
-  obtain ⟨enc⟩ := Function.Embedding.nonempty_of_card_le
-    (show Fintype.card (R → Fin q) ≤ Fintype.card W by simpa [Fintype.card_fun] using room)
   obtain ⟨s,hs⟩ := signs d cuts
   let g := fun k => turn (cuts k) (s k)
+  have fit (i : ℕ) : Fintype.card (Fin q) ^ (active d g i).card ≤ Fintype.card W := by
+    simpa only [Fintype.card_fin,g,active,turn_boundary] using room i
+  obtain ⟨enc,faithful⟩ := encode fit
   choose idx ok using cover
   have fixed (j : J) : BlockCut.Respects (g (idx j)) (blocks j) := by
     intro l hl
     obtain ⟨v,hv⟩ := ok j l hl
     exact ⟨if s (idx j) then !v else v,fun i hi => by simp only [g,turn,hv i hi]⟩
-  have bound := simultaneous enc (⟨0,pos⟩ : Fin q) a b g blocks terms (g ∘ idx) locality fixed eq
+  have bound := simultaneous_local enc (⟨0,pos⟩ : Fin q) a b g faithful blocks terms (g ∘ idx) locality fixed eq
   simp only [Fintype.card_fin,Function.comp_apply] at bound
   have budget (j : J) : expense d g (g (idx j)) + m ≤ width d g :=
     (Nat.add_le_add_left (large (idx j)) _).trans (hs (idx j))
@@ -41,6 +43,16 @@ theorem covered (pos : 0 < q) (room : q ^ Fintype.card R ≤ Fintype.card W)
       rw [← pow_add,Nat.add_comm]
       exact Nat.pow_le_pow_right pos (budget j)
     _ = Fintype.card J * q ^ width d g := by simp
+
+theorem covered (pos : 0 < q) (room : q ^ Fintype.card R ≤ Fintype.card W)
+    (cuts : R → Cut) (large : ∀ i, m ≤ (boundary (cuts i) d).card)
+    (blocks : J → List (List ℕ)) (locality : ∀ j, Factored (blocks j) (terms j))
+    (cover : ∀ j, ∃ i, BlockCut.Respects (cuts i) (blocks j))
+    (eq : ∀ z, target K (List.range (d+1)) a b z = ∑ j, terms j (pick z)) :
+    q ^ m ≤ Fintype.card J := by
+  apply sparse pos cuts _ large blocks locality cover eq
+  intro i
+  exact (Nat.pow_le_pow_right pos (card_le_univ (active d cuts i))).trans room
 
 /-- Arbitrary scattered partitions, with any number of products of each
 type. The partition of a term need not agree with that of any other term. -/
