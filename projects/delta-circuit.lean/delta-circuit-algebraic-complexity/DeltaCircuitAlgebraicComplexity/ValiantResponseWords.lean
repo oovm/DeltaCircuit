@@ -84,10 +84,37 @@ def second (P : EndMat V K) : Op V K := (1 : EndMat V K) ⊗ₖ P
 theorem apart (P Q : EndMat V K) : first P * second Q = second Q * first P := by
   simp only [first,second,← mul_kronecker_mul,Matrix.mul_one,Matrix.one_mul]
 
-theorem match_window (P U R D E : EndMat V K) (H M X : Op V K)
+omit [DecidableEq V] in
+/-- If the intersection of two cuts vanishes, their ranks consume
+disjoint dimensions in a rank factorization of the same matrix. -/
+theorem zero_corner_rank (Q Y P : EndMat V K) (zero : Q*Y*P = 0) :
+    (Q*Y).rank + (Y*P).rank ≤ Y.rank := by
+  obtain ⟨A,B,_,_,ab,_,_⟩ := split_rank Y
+  have z : (Q*A)*(B*P) = 0 := by
+    rw [← Matrix.mul_assoc,Matrix.mul_assoc Q A B,ab,zero]
+  have cap := rank_add_rank_le_card_of_mul_eq_zero z
+  rw [Fintype.card_fin] at cap
+  have h := (Nat.add_le_add (rank_mul_le_left (Q*A) B) (rank_mul_le_right A (B*P))).trans cap
+  rwa [Matrix.mul_assoc Q A B,← Matrix.mul_assoc A B P,ab] at h
+
+/-- The commutator with an idempotent exchanges its two blocks. -/
+theorem delta_split_rank (Q X : EndMat V K) (qq : Q*Q = Q) :
+    (Q * delta Q X).rank + ((1-Q) * delta Q X).rank ≤ (delta Q X).rank := by
+  have z : Q * delta Q X * Q = 0 := by
+    simp only [delta,Matrix.mul_sub,Matrix.sub_mul,← Matrix.mul_assoc,qq]
+    rw [Matrix.mul_assoc (Q*X) Q Q,qq,sub_self]
+  have e : (1-Q) * delta Q X = delta Q X * Q := by
+    simp only [delta,Matrix.sub_mul,Matrix.one_mul,Matrix.mul_sub,← Matrix.mul_assoc,qq]
+    rw [Matrix.mul_assoc X Q Q,qq]
+    abel
+  rw [e]
+  exact zero_corner_rank _ _ _ z
+
+theorem match_window_cut (P U R D E : EndMat V K) (H M X Q : Op V K)
     (hm : H*M = 1) (tr : H*second R = first U*H) (res : X = delta (first P) H)
+    (keep : (D ⊗ₖ E) * Q = D ⊗ₖ E)
     (agree : (D ⊗ₖ E) * (second R - first U) = 0) :
-    (D * delta P U).rank * E.rank ≤ (delta (second R) X).rank := by
+    (D * delta P U).rank * E.rank ≤ (Q * delta (second R) X).rank := by
   subst X
   have a := congrArg (fun Y => (D ⊗ₖ E)*Y*M)
     (transport_delta (first P) H (second R) (first U) (apart P R) tr)
@@ -99,18 +126,41 @@ theorem match_window (P U R D E : EndMat V K) (H M X : Op V K)
   rw [Matrix.mul_assoc _ H M,hm,Matrix.mul_one,show first (delta P U) = delta P U ⊗ₖ (1 : EndMat V K) from rfl,← mul_kronecker_mul,Matrix.mul_one] at a
   have b := eq_neg_of_add_eq_zero_right a.symm
   rw [← rank_product,b]
-  exact (minus_rank _).trans ((rank_mul_le_left _ _).trans (rank_mul_le_right _ _))
+  refine (minus_rank _).trans ((rank_mul_le_left _ _).trans ?_)
+  simpa only [← Matrix.mul_assoc,keep] using
+    rank_mul_le_right (D ⊗ₖ E) (Q * delta (second R) (delta (first P) H))
+
+theorem match_window (P U R D E : EndMat V K) (H M X : Op V K)
+    (hm : H*M = 1) (tr : H*second R = first U*H) (res : X = delta (first P) H)
+    (agree : (D ⊗ₖ E) * (second R - first U) = 0) :
+    (D * delta P U).rank * E.rank ≤ (delta (second R) X).rank :=
+  (match_window_cut P U R D E H M X 1 hm tr res (Matrix.mul_one _) agree).trans
+    (rank_mul_le_right _ _)
+
+/-- The two matching windows together use at most one response rank,
+including when the transmitted projection is unbalanced. -/
+theorem match_windows (P U R : EndMat V K) (H M : Op V K)
+    (hm : H*M = 1) (tr : H*second R = first U*H) (uu : U*U = U) (rr : R*R = R) :
+    (U * delta P U).rank * R.rank + ((1-U) * delta P U).rank * (1-R).rank ≤
+      (delta (second R) (delta (first P) H)).rank := by
+  have idR : second R * second R = second R := by
+    rw [second,← mul_kronecker_mul,Matrix.one_mul,rr]
+  refine (Nat.add_le_add ?_ ?_).trans (delta_split_rank _ _ idR)
+  · apply match_window_cut P U R U R H M _ _ hm tr rfl
+    · rw [second,← mul_kronecker_mul,Matrix.mul_one,rr]
+    · rw [Matrix.mul_sub,second,first,← mul_kronecker_mul,← mul_kronecker_mul,
+        Matrix.mul_one,Matrix.mul_one,rr,uu,sub_self]
+  · apply match_window_cut P U R (1-U) (1-R) H M _ _ hm tr rfl
+    · rw [Matrix.mul_sub,Matrix.mul_one,second,← mul_kronecker_mul,Matrix.mul_one,Matrix.sub_mul,
+        Matrix.one_mul,rr,sub_self,kronecker_zero,sub_zero]
+    · simp only [Matrix.mul_sub,second,first,← mul_kronecker_mul,Matrix.mul_one,Matrix.sub_mul,
+        Matrix.one_mul,rr,uu,sub_self,kronecker_zero,zero_kronecker]
 
 theorem match_bound (P U R : EndMat V K) (H M : Op V K)
     (hm : H*M = 1) (tr : H*second R = first U*H)
     (uu : U*U = U) (rr : R*R = R) (half : 2*R.rank = Fintype.card V) :
-    (delta P U).rank * Fintype.card V ≤ 4*(delta (second R) (delta (first P) H)).rank := by
-  have a := match_window P U R U R H M _ hm tr rfl (by
-    rw [Matrix.mul_sub,second,first,← mul_kronecker_mul,← mul_kronecker_mul,
-      Matrix.mul_one,Matrix.mul_one,rr,uu,sub_self])
-  have b := match_window P U R (1-U) (1-R) H M _ hm tr rfl (by
-    simp only [Matrix.mul_sub,second,first,← mul_kronecker_mul,Matrix.mul_one,Matrix.sub_mul,
-      Matrix.one_mul,rr,uu,sub_self,kronecker_zero,zero_kronecker])
+    (delta P U).rank * Fintype.card V ≤ 2*(delta (second R) (delta (first P) H)).rank := by
+  have windows := match_windows P U R H M hm tr uu rr
   have k := rank_plus R (1-R)
   rw [add_sub_cancel,rank_one] at k
   have v := Nat.mul_le_mul_left ((1-U)*delta P U).rank (show R.rank ≤ (1-R).rank by omega)
@@ -127,7 +177,7 @@ theorem word_transfer (P U R W J : EndMat V K) (F G H Z M A B : Op V K)
     (uu : U*U = U) (rr : R*R = R) (half : 2*R.rank = Fintype.card V)
     (inv : J * delta W R = 1) {a b : ℕ}
     (wa : ReadCost G H (first P) A a) (wb : ReadCost G H (first P) B b) :
-    (delta (first P) H).rank ≤ 10*(a*(4*Z.rank) + 2*(second R-A).rank) +
+    (delta (first P) H).rank ≤ 6*(a*(4*Z.rank) + 2*(second R-A).rank) +
       (b*(4*Z.rank) + 2*(second W-B).rank) := by
   let X := delta (first P) H
   have ar : (delta (second R) X).rank ≤ a*(4*Z.rank) + 2*(second R-A).rank :=

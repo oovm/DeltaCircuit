@@ -96,8 +96,8 @@ theorem bilateral_floor (F G H Z M : Op V K) (total : F+G+H+Z = 1) (hm : H*M = 1
     (uu : U*U = U) (rr : R*R = R) (half : 2*R.rank = Fintype.card V)
     {A B : EndMat V K} {a b : ℕ} (p : LegCost first F H A a)
     (r : LegCost second G H B b) :
-    (delta P U).rank * Fintype.card V ≤ 16*a*b*Z.rank +
-      8*Fintype.card V*((P-A).rank+(R-B).rank) := by
+    (delta P U).rank * Fintype.card V ≤ 8*a*b*Z.rank +
+      4*Fintype.card V*((P-A).rank+(R-B).rank) := by
   have u := match_bound P U R H M hm tr uu rr half
   rw [← delta_order _ _ _ (apart P R)] at u
   refine u.trans ((Nat.mul_le_mul_left _ ((leg_error P A R B H).trans
@@ -109,7 +109,7 @@ theorem bilateral_exact (F G H Z M : Op V K) (total : F+G+H+Z = 1) (hm : H*M = 1
     (uu : U*U = U) (rr : R*R = R) (half : 2*R.rank = Fintype.card V)
     {a b : ℕ} (p : LegCost first F H P a) (r : LegCost second G H R b)
     (full : (delta P U).rank = Fintype.card V) :
-    Fintype.card V^2 ≤ 16*a*b*Z.rank := by
+    Fintype.card V^2 ≤ 8*a*b*Z.rank := by
   have z := bilateral_floor _ _ _ _ _ total hm P U R tr uu rr half p r
   simpa only [full,sub_self,rank_zero,zero_add,mul_zero,add_zero,sq] using z
 
