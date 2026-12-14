@@ -44,8 +44,9 @@ theorem fiber_bound (a b : Q) (sub : S ⊆ across d c)
     exact inj i j h.1 h.2
   simpa [Fintype.card_fun,Fintype.card_subtype_compl] using Fintype.card_le_of_injective pack one
 
-theorem mass_bound (a b : Q) (sub : S ⊆ across d c) (F : Input Q → K)
-    (A : Finset (Input Q)) (all : ∀ z, S.card < (faults d z).card + p → F z ≠ 0 → z ∈ A) :
+theorem mass_bound_on (a b : Q) (sub : S ⊆ across d c) (F : Input Q → K)
+    (A : Finset (Input Q)) (all : ∀ x y : PathWord Q d, let z := splice a b c x y
+      S.card < (faults d z).card + p → F z ≠ 0 → z ∈ A) :
     mass (view a b d c F) (near S p) ≤ A.card * Fintype.card Q ^ (d-S.card) := by
   let M := view a b d c F
   let X := Σ x : ↥(diagonal M), ↥(outside M (near S p) x.val)
@@ -56,10 +57,15 @@ theorem mass_bound (a b : Q) (sub : S ⊆ across d c) (F : Input Q → K)
   apply fiber_bound a b sub X (fun i => i.1.val) (fun i => i.2.val) _ A
   · intro i
     obtain ⟨_,nz,away⟩ := outside_mem i.2.property
-    exact all _ (far sub a b away) nz
+    exact all _ _ (far sub a b away) nz
   · rintro ⟨x,y⟩ ⟨u,v⟩ h k
     have same : x = u := Subtype.ext h
     subst u
     exact congrArg (Sigma.mk x) (Subtype.ext k)
+
+theorem mass_bound (a b : Q) (sub : S ⊆ across d c) (F : Input Q → K)
+    (A : Finset (Input Q)) (all : ∀ z, S.card < (faults d z).card + p → F z ≠ 0 → z ∈ A) :
+    mass (view a b d c F) (near S p) ≤ A.card * Fintype.card Q ^ (d-S.card) :=
+  mass_bound_on a b sub F A fun _ _ => all _
 
 end DeltaCircuit.AlgebraicComplexity.Valiant.Chain.Live
