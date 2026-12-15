@@ -14,8 +14,8 @@ namespace Scheme
 
 /-- Place the prescribed direction at one chosen index. The remaining
 columns pay for that same choice, preserving every crossover identity. -/
-theorem place_direction (X : Scheme K I Q R S) (w : I → K) (a : I) (ha : w a ≠ 0) :
-    ∃ Y : Scheme K I Q R S, Y.D a = ∑ i, w i • X.D i := by
+theorem place_pair (X : Scheme K I Q R S) (w : I → K) (a : I) (ha : w a ≠ 0) :
+    ∃ Y : Scheme K I Q R S, Y.A a = ∑ i, w i • X.A i ∧ Y.D a = ∑ i, w i • X.D i := by
   let A := ∑ i, w i • X.A i
   let D := ∑ i, w i • X.D i
   let B := (w a)⁻¹ • X.B a
@@ -45,7 +45,12 @@ theorem place_direction (X : Scheme K I Q R S) (w : I → K) (a : I) (ha : w a �
       · simp only [P,T,U,V,ite_eq_right_of_eq_false _ _ (eq_false hi),ite_eq_right_of_eq_false _ _ (eq_false hj),Matrix.mul_sub,Matrix.sub_mul,Matrix.mul_smul,
           Matrix.smul_mul,sub_add_sub_comm,← smul_add,col i hi,smul_zero,sub_zero]
   exact ⟨⟨P,U,V,T,fun i => (eq i i).trans (X.diag i),
-    fun i j ne => (eq i j).trans (X.off i j ne)⟩,by simp [T,D]⟩
+    fun i j ne => (eq i j).trans (X.off i j ne)⟩,by simp [P,A,T,D]⟩
+
+theorem place_direction (X : Scheme K I Q R S) (w : I → K) (a : I) (ha : w a ≠ 0) :
+    ∃ Y : Scheme K I Q R S, Y.D a = ∑ i, w i • X.D i := by
+  obtain ⟨Y,_,h⟩ := X.place_pair w a ha
+  exact ⟨Y,h⟩
 
 /-- This is a nonsingular bilinear map on the address space and
 the input space. The same statement applies after scalar extension. -/
