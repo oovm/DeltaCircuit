@@ -13,8 +13,8 @@ variable {W K J : Type} [Field K] [Fintype W] [Fintype J]
   {d k b m n G p L h : ℕ} {S : Finset (Fin d)} {F : Ports W d → K} {c : Side}
   {f : J → Ports W d → K} {l : J → J} {a y : W}
 
-theorem window_power (sub : S ⊆ across d c) (size : k ≤ S.card)
-    (low : Readable c b F) (pos : 0 < Fintype.card W) (hb : 0 < b)
+theorem window_power_of_rank (sub : S ⊆ across d c) (size : k ≤ S.card)
+    (low : WindowLow S c b F) (pos : 0 < Fintype.card W) (hb : 0 < b)
     (many : Fintype.card W^d < 2*G*(live line F).card)
     (nearGap : 8*G*b*S.card.choose k ≤ Fintype.card W^k)
     (gap : 32*G^3*b*Fintype.card W^h ≤ Fintype.card W^S.card) :
@@ -33,7 +33,7 @@ theorem window_power (sub : S ⊆ across d c) (size : k ≤ S.card)
       _ = _ := by rw [← pow_add,Nat.add_sub_of_le size,← pow_add,Nat.add_sub_of_le sd]
   have small : 4*R*B ≤ D := (Nat.lt_of_mul_lt_mul_left (bound.trans_lt many)).le
   have upper : D*D ≤ 8*R*E :=
-    quadratic (Nat.mul_pos (pow_pos pos _) hb) small (window_leak sub size low)
+    quadratic (Nat.mul_pos (pow_pos pos _) hb) small (window_leak_of_rank sub size low)
   have square : w^d*w^d < 32*G^2*R*E := by
     calc
       _ < (2*G*D)^2 := by rw [← sq]; exact Nat.pow_lt_pow_left many (by decide)
@@ -47,14 +47,22 @@ theorem window_power (sub : S ⊆ across d c) (size : k ≤ S.card)
     _ = w^d*w^d := by rw [← pow_add,Nat.add_sub_of_le sd]
     _ < _ := square
 
-theorem window_scale (sub : S ⊆ across d c) (size : 4*p+1+h ≤ S.card)
-    (low : Readable c (Fintype.card W^p) F)
+theorem window_power (sub : S ⊆ across d c) (size : k ≤ S.card)
+    (low : Readable c b F) (pos : 0 < Fintype.card W) (hb : 0 < b)
+    (many : Fintype.card W^d < 2*G*(live line F).card)
+    (nearGap : 8*G*b*S.card.choose k ≤ Fintype.card W^k)
+    (gap : 32*G^3*b*Fintype.card W^h ≤ Fintype.card W^S.card) :
+    G * Fintype.card W^(d+h) < (windowHits F S k).card :=
+  window_power_of_rank sub size (window_cost S low) pos hb many nearGap gap
+
+theorem window_scale_of_rank (sub : S ⊆ across d c) (size : 4*p+1+h ≤ S.card)
+    (low : WindowLow S c (Fintype.card W^p) F)
     (many : Fintype.card W^d < 2*G*(live line F).card) (few : G ≤ Fintype.card W^p)
     (wide : 32 + 8*2^d ≤ Fintype.card W) :
     G * Fintype.card W^(d+h) < (windowHits F S (2*p+1)).card := by
   let w := Fintype.card W
   have pos : 0 < w := by unfold w; omega
-  apply window_power sub (by omega) low pos (pow_pos pos _) many
+  apply window_power_of_rank sub (by omega) low pos (pow_pos pos _) many
   · have cnt : S.card.choose (2*p+1) ≤ 2^d := by
       rw [← card_powersetCard]
       have incl : S.powersetCard (2*p+1) ⊆ (univ : Finset (Fin d)).powerset :=
@@ -72,6 +80,13 @@ theorem window_scale (sub : S ⊆ across d c) (size : 4*p+1+h ≤ S.card)
           (Nat.pow_le_pow_left few _)))
       _ = w^(4*p+1+h) := by rw [pow_add,pow_succ w (4*p),mul_comm 4 p,pow_mul]; ring
       _ ≤ _ := Nat.pow_le_pow_right pos size
+
+theorem window_scale (sub : S ⊆ across d c) (size : 4*p+1+h ≤ S.card)
+    (low : Readable c (Fintype.card W^p) F)
+    (many : Fintype.card W^d < 2*G*(live line F).card) (few : G ≤ Fintype.card W^p)
+    (wide : 32 + 8*2^d ≤ Fintype.card W) :
+    G * Fintype.card W^(d+h) < (windowHits F S (2*p+1)).card :=
+  window_scale_of_rank sub size (window_cost S low) many few wide
 
 theorem persistent_diagonal
     (eq : ∀ z, target K (List.range (d+1)) a y (input a y z) = ∑ i, f i z)

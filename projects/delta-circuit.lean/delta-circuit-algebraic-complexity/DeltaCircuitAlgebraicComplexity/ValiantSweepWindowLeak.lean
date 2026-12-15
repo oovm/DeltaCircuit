@@ -71,12 +71,15 @@ theorem window_mass (sub : S ⊆ across d c) (size : k ≤ S.card) (F : Ports W 
     obtain ⟨rfl,rfl⟩ := pair
     rfl
 
-theorem window_leak (sub : S ⊆ across d c) (size : k ≤ S.card)
-    (low : Readable c b F) (t : ℕ) :
+def WindowLow (S : Finset (Fin d)) (c : Side) (b : ℕ) (F : Ports W d → K) : Prop :=
+  ∃ r ≤ Fintype.card W^(d-S.card) * b, Separated (window S c F) r
+
+theorem window_leak_of_rank (sub : S ⊆ across d c) (size : k ≤ S.card)
+    (low : WindowLow S c b F) (t : ℕ) :
     (live line F).card * (t+1) ≤
       Fintype.card W^(d-S.card) * b * (S.card.choose k * Fintype.card W^(S.card-k)+t) * (t+1)
       + (windowHits F S k).card := by
-  obtain ⟨r,le,rep⟩ := window_cost S low
+  obtain ⟨r,le,rep⟩ := low
   have h := Live.sparse rep (windowNear S k) (window_near_card S k) t
   have diag : Live.diagonal (window S c F) = live line F := by
     have same (x : PathWord W d) : join c (line x) (line x) = line x := by
@@ -85,5 +88,12 @@ theorem window_leak (sub : S ⊆ across d c) (size : k ≤ S.card)
   rw [diag] at h
   exact h.trans (Nat.add_le_add (Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ le))
     (window_mass sub size F))
+
+theorem window_leak (sub : S ⊆ across d c) (size : k ≤ S.card)
+    (low : Readable c b F) (t : ℕ) :
+    (live line F).card * (t+1) ≤
+      Fintype.card W^(d-S.card) * b * (S.card.choose k * Fintype.card W^(S.card-k)+t) * (t+1)
+      + (windowHits F S k).card :=
+  window_leak_of_rank sub size (window_cost S low) t
 
 end DeltaCircuit.AlgebraicComplexity.Valiant.Chain.Sweep
