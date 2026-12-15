@@ -95,20 +95,19 @@ theorem covered (eq : ∀ x y : J → Q, (if x = y then (1 : K) else 0) =
           ((ker (d i)).1 ⟨i,rfl⟩)
   exact (prod_ne_zero_iff.mpr fun j _ => (ker j).2) test
 
-theorem lower (eq : ∀ x y : J → Q, (if x = y then (1 : K) else 0) =
-    ∑ i, u i (away (d i) x) (y (d i)) * v i x (away (d i) y)) :
+theorem cover_cost (cover : ∀ x : J → Q, ∃ j, forced (group d u j (away j x)) (x j)) :
     Fintype.card Q ≤ Fintype.card I := by
   by_cases zero : Fintype.card Q = 0
   · omega
   have pos := Nat.pos_of_ne_zero zero
   let A (j : J) (x : J → Q) : ℕ := if forced (group d u j (away j x)) (x j) then 1 else 0
   have row (x : J → Q) : 1 ≤ ∑ j, A j x := by
-    obtain ⟨j,h⟩ := covered d u v eq x
+    obtain ⟨j,h⟩ := cover x
     exact (show 1 ≤ A j x by simp [A,h]).trans (single_le_sum (f := fun j => A j x)
       (fun _ _ => Nat.zero_le _) (mem_univ j))
   have nz : 0 < Fintype.card J := by
     obtain ⟨a⟩ := Fintype.card_pos_iff.mp pos
-    obtain ⟨j,_⟩ := covered d u v eq (fun _ => a)
+    obtain ⟨j,_⟩ := cover (fun _ => a)
     exact Fintype.card_pos_iff.mpr ⟨j⟩
   let N := (Fintype.card Q) ^ (Fintype.card J - 1)
   have col (j : J) : (∑ x, A j x) ≤ N * Fintype.card {i : I // d i = j} := by
@@ -139,5 +138,10 @@ theorem lower (eq : ∀ x y : J → Q, (if x = y then (1 : K) else 0) =
   refine Eq.trans_le ?_ result
   unfold N
   rw [← pow_succ,Nat.sub_add_cancel nz]
+
+theorem lower (eq : ∀ x y : J → Q, (if x = y then (1 : K) else 0) =
+    ∑ i, u i (away (d i) x) (y (d i)) * v i x (away (d i) y)) :
+    Fintype.card Q ≤ Fintype.card I :=
+  cover_cost d u (covered d u v eq)
 
 end DeltaCircuit.AlgebraicComplexity.Valiant.Branch.Slices
