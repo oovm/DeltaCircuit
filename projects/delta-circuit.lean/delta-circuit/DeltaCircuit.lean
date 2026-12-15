@@ -23,6 +23,7 @@ import DeltaCircuit.ObservableCut
 import DeltaCircuit.TransparentResponse
 import DeltaCircuit.ResponseCapacity
 import DeltaCircuit.BudgetWitness
+import DeltaCircuit.FiniteTests
 import DeltaCircuit.ContextCost
 import DeltaCircuit.JointResponse
 import DeltaCircuit.JointSamples
