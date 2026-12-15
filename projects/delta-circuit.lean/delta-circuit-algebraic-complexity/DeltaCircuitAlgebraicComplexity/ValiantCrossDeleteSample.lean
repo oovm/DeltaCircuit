@@ -26,7 +26,7 @@ theorem delete_sample_column (M : Matrix R I K) (a : I) :
     rw [Matrix.add_apply,Matrix.mul_apply,vecMulVec_apply]
     by_cases h : j = a
     · subst j
-      have z : ∀ i : J, L i a = 0 := fun i => if_neg i.property
+      have z : ∀ i : J, L i a = 0 := fun i => by simp [L,i.property]
       simp [z]
     · let b : J := ⟨j,h⟩
       rw [Finset.sum_eq_single b,Pi.single_eq_of_ne h,mul_zero,add_zero]

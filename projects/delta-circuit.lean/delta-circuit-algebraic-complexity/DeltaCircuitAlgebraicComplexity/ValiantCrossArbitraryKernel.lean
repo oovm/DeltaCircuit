@@ -14,10 +14,14 @@ namespace Scheme
 
 /-- No genericity condition on the chosen address. Restrict all
 remaining inputs to its kernel, retaining the entire second budget. -/
-theorem restrict_at (X : Scheme K I Q R S) (a : I) :
+theorem restrict_with_lift (X : Scheme K I Q R S) (a : I) :
     ∃ n u : ℕ, n + (X.D a).rank = Fintype.card Q ∧ u + (X.A a).rank = Fintype.card R ∧
-      Nonempty (Scheme K {i : I // i ≠ a} (Fin n) (Fin u) S) := by
-  obtain ⟨n,T,L,hn,kill,back,_⟩ := kernel_split (X.D a)
+      ∃ (Y : Scheme K {i : I // i ≠ a} (Fin n) (Fin u) S) (H : Matrix R (Fin u) K),
+        ∀ x : Q → K, X.D a *ᵥ x = 0 →
+          ∃ y : Fin n → K, (x ≠ 0 → y ≠ 0) ∧
+            (∀ j, H *ᵥ (Y.B j *ᵥ y) = X.B j.val *ᵥ x) ∧
+            (∀ j, Y.D j *ᵥ y = X.D j.val *ᵥ x) := by
+  obtain ⟨n,T,L,hn,kill,back,restore⟩ := kernel_split (X.D a)
   obtain ⟨u,H,J,hu,_,_,fix⟩ := kernel_split (X.A a)
   have hb (j : {i : I // i ≠ a}) : H*J*(X.B j.val*T) = X.B j.val*T := by
     have e := congrArg (fun M => M*T) (X.off a j.val j.property.symm)
@@ -36,10 +40,28 @@ theorem restrict_at (X : Scheme K I Q R S) (a : I) :
     unfold A B C D
     rw [Matrix.mul_assoc (L*X.A i.val),← Matrix.mul_assoc H,hb]
     simp only [Matrix.mul_add,Matrix.add_mul,Matrix.mul_assoc]
-  exact ⟨n,u,hn,hu,⟨⟨A,B,C,D,
+  refine ⟨n,u,hn,hu,⟨A,B,C,D,
     fun i => by rw [eq,X.diag,Matrix.mul_one,back],
     fun i j ne => by
-      rw [eq,X.off _ _ (fun h => ne (Subtype.ext h)),Matrix.mul_zero,Matrix.zero_mul]⟩⟩⟩
+      rw [eq,X.off _ _ (fun h => ne (Subtype.ext h)),Matrix.mul_zero,Matrix.zero_mul]⟩,H,?_⟩
+  intro x hx
+  have e := restore x hx
+  rw [← mulVec_mulVec] at e
+  refine ⟨L *ᵥ x,fun nz hy => nz ?_,?_,?_⟩
+  · rw [hy,mulVec_zero] at e
+    exact e.symm
+  · intro j
+    change H *ᵥ ((J * (X.B j.val * T)) *ᵥ (L *ᵥ x)) = _
+    rw [mulVec_mulVec,← Matrix.mul_assoc,hb,← mulVec_mulVec,e]
+  · intro j
+    change (X.D j.val * T) *ᵥ (L *ᵥ x) = _
+    rw [← mulVec_mulVec,e]
+
+theorem restrict_at (X : Scheme K I Q R S) (a : I) :
+    ∃ n u : ℕ, n + (X.D a).rank = Fintype.card Q ∧ u + (X.A a).rank = Fintype.card R ∧
+      Nonempty (Scheme K {i : I // i ≠ a} (Fin n) (Fin u) S) := by
+  obtain ⟨n,u,hn,hu,Y,_⟩ := X.restrict_with_lift a
+  exact ⟨n,u,hn,hu,⟨Y⟩⟩
 
 variable [Fintype I] [DecidableEq I]
 
