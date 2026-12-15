@@ -1,5 +1,6 @@
 import DeltaCircuitAlgebraicComplexity.ValiantSweepPatternFormula
 import DeltaCircuitAlgebraicComplexity.ValiantSweepErrorLaw
+import DeltaCircuitAlgebraicComplexity.ValiantSweepCentre
 
 /-! Start with the original formula assumption. The exponent of the
 formula is fixed before the tolerance and the alphabet lower bound. -/
@@ -21,7 +22,7 @@ def ErrorTable (K : Type) [Field K] (d p h L t r : ℕ) (a y : W) : Prop :=
     (∀ c, Route d m c → RotationLaw (original g u) c (p+h) L) ∧
     SharedRoutes g u (p+h) L (w^h) ∧ ContactLaw (original g u) m (w^(p+h)) L ∧
     CatalogueLaw (original g u) m (p+h) ∧ BatchResistance (original g u) m (p+h) ∧
-    SingleResistance (original g u) m (p+h) r
+    SingleResistance (original g u) m (p+h) r ∧ CentreLaw (original g u) m (p+h)
 
 theorem pattern_errors (table : PatternTable K d p h L t a y)
     (wide : 32+8*2^d ≤ Fintype.card W) (few : allowance d t ≤ Fintype.card W^p)
@@ -35,7 +36,7 @@ theorem pattern_errors (table : PatternTable K d p h L t a y)
   rw [← pow_add] at cap
   have law := batch_resistance eq ok hd pos wide more cap
   exact ⟨g,u,pure,eq,ok,ex,nonzero,rotation,shared,contact,cat,law,
-    single_resistance law ok room more cap⟩
+    single_resistance law ok room more cap,centre_law eq ok hd pos wide more cap⟩
 
 theorem collapse_errors (small : Chain.family K ∈ VF K) :
     ∃ k : ℕ, ∀ r h d W : ℕ, let p := 8*k+1; let L := r+6; let m := mergeWidth (p+h) L
