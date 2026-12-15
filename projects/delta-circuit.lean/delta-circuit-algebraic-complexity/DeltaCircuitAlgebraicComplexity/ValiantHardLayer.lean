@@ -11,7 +11,7 @@ open MvPolynomial Finset
 
 variable {σ K : Type} [Field K] {m : Mode} {p q : MvPolynomial σ K} {s t : ℕ}
 
-private theorem append_run {S T : Pool σ K} {a b : ℕ}
+theorem append_run {S T : Pool σ K} {a b : ℕ}
     (first : Budget.Run (Step m) {p | Atom p} S a)
     (second : Budget.Run (Step m) {p | Atom p} T b) :
     Budget.Run (Step m) {p | Atom p} (T ∪ S) (a+b) := by

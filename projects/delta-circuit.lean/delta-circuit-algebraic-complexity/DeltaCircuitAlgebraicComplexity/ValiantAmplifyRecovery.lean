@@ -30,12 +30,12 @@ theorem tag_select (p : MvPolynomial σ K) (z : I → A) :
 def filtered (q : MvPolynomial (Input σ I A) K) :=
   keep (univ : Finset I).toList q
 
-omit [DecidableEq A] in
+omit [DecidableEq A] [Fintype A] in
 theorem filtered_size (p : MvPolynomial (Input σ I A) K) :
     (filtered p).support.card ≤ p.support.card :=
   card_le_card fun _ hd => (keep_support _ _ hd).1
 
-omit [DecidableEq A] in
+omit [DecidableEq A] [Fintype A] in
 theorem filtered_all (p : MvPolynomial (Input σ I A) K) :
     ∀ d ∈ (filtered p).support, ∀ i, ∃ a, d (.inr (i,a)) ≠ 0 :=
   fun _ hd i => (keep_support _ _ hd).2 i (by simp)
