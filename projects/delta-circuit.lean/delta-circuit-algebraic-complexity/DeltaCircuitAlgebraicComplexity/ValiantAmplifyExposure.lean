@@ -39,8 +39,6 @@ theorem distinct {p : MvPolynomial (Input σ I A) K}
   obtain ⟨a,ha⟩ := all d hd i
   exact (forced z hz i a ha).trans (forced y hy i a ha).symm
 
-variable [Fintype I] [Fintype A]
-
 theorem exposure (p : MvPolynomial (Input σ I A) K)
     (all : ∀ d ∈ p.support, ∀ i, ∃ a, d (.inr (i,a)) ≠ 0)
     (S : Finset (I → A)) (bad : ∀ z ∈ S, bind₁ (select z) p ≠ 0) :
@@ -60,6 +58,8 @@ theorem exposure (p : MvPolynomial (Input σ I A) K)
     rw [eq] at live
     exact Subtype.ext (distinct all (hf y hy) live (he y hy))
   simpa using Fintype.card_le_of_injective g inj
+
+variable [Fintype I] [Fintype A]
 
 theorem clean (p : MvPolynomial (Input σ I A) K)
     (all : ∀ d ∈ p.support, ∀ i, ∃ a, d (.inr (i,a)) ≠ 0)
