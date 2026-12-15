@@ -44,7 +44,7 @@ private theorem hop (w : ℕ → Q → Q → R) (i : ℕ) (tail : List ℕ) (a b
   · intro u _ ne
     simp [hw,spike,ne]
 
-private theorem skip (w : ℕ → Q → Q → R) (s e last : ℕ) (a b : Q)
+theorem skip (w : ℕ → Q → Q → R) (s e last : ℕ) (a b : Q)
     (h : s ≤ e) (hi : e ≤ last)
     (hw : ∀ i, s ≤ i → i < e → ∀ u v, w i u v = if u = v then 1 else 0) :
     walk w (List.range' s (last+1-s)) a b =
@@ -59,7 +59,7 @@ private theorem skip (w : ℕ → Q → Q → R) (s e last : ℕ) (a b : Q)
     · intro u _ ne
       simp [hw e he (by omega),ne]
 
-private theorem step (w : ℕ → Q → Q → R) (i last : ℕ) (a b x y : Q)
+theorem step (w : ℕ → Q → Q → R) (i last : ℕ) (a b x y : Q)
     (h : i ≤ last) (hw : ∀ u v, w i u v = spike x y u v) :
     walk w (List.range' i (last+1-i)) a b =
       if b = y then walk w (List.range' (i+1) (last+1-(i+1))) a x else 0 := by
