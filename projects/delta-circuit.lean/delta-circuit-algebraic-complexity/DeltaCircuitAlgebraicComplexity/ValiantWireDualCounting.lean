@@ -50,7 +50,7 @@ theorem padded (M : Matrix R S K) {t : ℕ} (low : M.rank ≤ t) :
   rw [← sum_subset (subset_univ (univ.map e)) (f := fun a => u a i * v a j) (by
     intro a _ ha
     have off : ¬ ∃ x, e x = a := by simpa using ha
-    simp [u,Function.extend,off])]
+    simp [u,off])]
   rw [sum_map]
   exact sum_congr rfl fun a _ => by simp [u,v,e.injective.extend_apply]
 
