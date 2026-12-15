@@ -12,10 +12,11 @@ open scoped Classical
 
 variable {W K : Type} [Field K] [Fintype W] {d p h L t r : ℕ} {a y : W}
 
-def ErrorTable (K : Type) [Field K] (d p h L t r : ℕ) (a y : W) : Prop :=
+def ErrorData (p h L r : ℕ) (a y : W) (g : Atom d t → Ports W d → K)
+    (u : Atom d t → Atom d t) : Prop :=
   let w := Fintype.card W
   let m := mergeWidth (p+h) L
-  ∃ (g : Atom d t → Ports W d → K) (u : Atom d t → Atom d t), Pure g ∧
+  Pure g ∧
     (∀ z, target K (List.range (d+1)) a y (input a y z) = ∑ i, g i z) ∧
     Routed g m (w^h) u ∧ Exclusive g m (w^h) u ∧
     (∀ i, ∃ z, Off z ∧ original g u i z ≠ 0) ∧
@@ -23,6 +24,9 @@ def ErrorTable (K : Type) [Field K] (d p h L t r : ℕ) (a y : W) : Prop :=
     SharedRoutes g u (p+h) L (w^h) ∧ ContactLaw (original g u) m (w^(p+h)) L ∧
     CatalogueLaw (original g u) m (p+h) ∧ BatchResistance (original g u) m (p+h) ∧
     SingleResistance (original g u) m (p+h) r ∧ CentreLaw (original g u) m (p+h)
+
+def ErrorTable (K : Type) [Field K] (d p h L t r : ℕ) (a y : W) : Prop :=
+  ∃ (g : Atom d t → Ports W d → K) (u : Atom d t → Atom d t), ErrorData p h L r a y g u
 
 theorem pattern_errors (table : PatternTable K d p h L t a y)
     (wide : 32+8*2^d ≤ Fintype.card W) (few : allowance d t ≤ Fintype.card W^p)
