@@ -50,7 +50,8 @@ theorem blend_prefix (K : Type) [Field K] {v w : Q} (ne : v ≠ w)
       exact fallback_word K ne _ _ _ _ _ _ ok.2.1
   | succ k ih =>
     match l with
-    | [] | [_] => simp at long <;> omega
+    | [] => simp at long
+    | [_] => simp only [List.length_singleton] at long; omega
     | i::j::l =>
       rw [List.cons_append,List.cons_append,blend_pair K ne _ _ _ _ _ _ _ ok.1 ok.2.1]
       exact ih l (by simp only [List.length_cons] at long; omega) _ ok.2.2
