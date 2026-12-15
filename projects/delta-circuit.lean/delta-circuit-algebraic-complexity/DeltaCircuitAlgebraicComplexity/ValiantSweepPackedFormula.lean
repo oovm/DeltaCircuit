@@ -1,4 +1,5 @@
 import DeltaCircuitAlgebraicComplexity.ValiantSweepPackedMisses
+import DeltaCircuitAlgebraicComplexity.ValiantSweepSharedEdges
 import DeltaCircuitAlgebraicComplexity.ValiantSweepSignatureFormula
 
 /-! Quantifiers for ordinary formulas. Choose the expansion and grouping
@@ -20,6 +21,12 @@ def PackedTable (K : Type) [Field K] (d p h L t : ℕ) (a b : W) : Prop :=
     (∀ i, ∃ z, Off z ∧ original g u i z ≠ 0) ∧
     (∀ c, Route d m c → RotationLaw (original g u) c (p+h) L) ∧
     L < (occupied u).card ∧
+    SharedRoutes g u (p+h) L (w^h) ∧
+    (∀ (R : Type) [Fintype R] (cuts : R → Cut) (H : ℕ), 1 ≤ H → 2^H ≤ w →
+      (∀ k, Route d m (cuts k)) →
+      (∀ i, ∃ k, ¬ Unfillable (original g u i) (cuts k) (w^(p+h))) →
+      ∃ k, (boundary (cuts k) d).card <
+        (crowded d H cuts (cuts k)).card + testWidth (p+h) H) ∧
     ∀ (R : Type) [Fintype R] (cuts : R → Cut) (s : ℕ), (∀ k, Route d m (cuts k)) →
       (∀ i, (active d cuts i).card + s ≤ L) →
       s < (missed (original g u) cuts (w^(p+h))).card
@@ -33,8 +40,9 @@ theorem rotation_packed (table : RotationTable K d p h L t a b)
   have more := cnt.trans (Nat.pow_le_pow_right (by omega : 0 < Fintype.card W) (Nat.le_add_right p h))
   have cap := Nat.mul_le_mul_right (Fintype.card W^h) cnt
   rw [← pow_add] at cap
-  refine ⟨g,u,pure,eq,ok,ex,nonzero,rotation,?_,fun R _ cuts s large slack =>
-    many_missed eq ok hd pos wide room more cap cuts large slack⟩
+  refine ⟨g,u,pure,eq,ok,ex,nonzero,rotation,?_,shared_routes eq ok ex hd pos wide room more cap,
+    fun R _ cuts H hp fit => crowded_cover eq ok hd pos wide hp fit more cap cuts,
+    fun R _ cuts s large slack => many_missed eq ok hd pos wide room more cap cuts large slack⟩
   have empty := many_missed eq ok hd pos wide room more cap (fun k : Empty => k.elim)
     (fun k => k.elim) (h := L) (fun i => by simp [active])
   simpa [missed] using empty
