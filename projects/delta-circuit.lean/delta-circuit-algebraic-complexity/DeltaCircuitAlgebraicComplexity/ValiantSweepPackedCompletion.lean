@@ -1,4 +1,4 @@
-import DeltaCircuitAlgebraicComplexity.ValiantSweepPackedSavings
+import DeltaCircuitAlgebraicComplexity.ValiantSweepRetainedDensity
 import DeltaCircuitAlgebraicComplexity.ValiantSweepMergeTree
 
 /-! Covering the original subtotals by sparse directions is impossible
@@ -41,12 +41,13 @@ theorem routed_support
   rw [card_univ,Fintype.card_fun,Fintype.card_fin] at bound
   exact bound
 
-theorem simultaneous_unfillable
+theorem simultaneous_retained {v : ℕ} (S : Finset ℕ)
     (eq : ∀ z, target K (List.range (d+1)) a y (input a y z) = ∑ i, f i z)
     (ok : Routed f m n l) (hd : m ≤ d) (big : Fintype.card J * n ≤ b)
     (cuts : R → Cut) (wide : ∀ k, Route d m (cuts k))
-    (pos : 0 < q) (room : ∀ i, q ^ (active d cuts i).card ≤ Fintype.card W)
-    (gap : 2 * (Fintype.card J * b) < q^m)
+    (pos : 0 < q) (room : ∀ i ∈ S, q ^ (active d cuts i).card ≤ Fintype.card W)
+    (large : ∀ k, v ≤ (retained d S (cuts k)).card)
+    (gap : 2 * (Fintype.card J * b) < q^v)
     (loss : 2 * (Fintype.card J * 2 * twoCost (Fintype.card J*n) b) < Fintype.card W ^ m) :
     ∃ i, ∀ k, Unfillable (original f l i) (cuts k) b := by
   by_contra! cheap
@@ -54,8 +55,8 @@ theorem simultaneous_unfillable
   choose H cost same using fun i => off_pick (low i)
   have off (z) (bad : Off z) : ∑ i, H i z = 0 := by
     rw [sum_congr rfl (fun i _ => same i z bad),fiber_sum,← eq,diagonal_input,ite_eq_right bad]
-  have density := sparse_density (f := H) (r := fun _ => b) a pos cuts room
-    (fun j => (wide j).2) (fun i => ⟨k i,cost i⟩) off
+  have density := retained_density (f := H) (r := fun _ => b) a pos cuts S room
+    large (fun i => ⟨k i,cost i⟩) off
   rw [sum_const,card_univ,smul_eq_mul] at density
   have bound := routed_support eq ok big (cuts ∘ k) (fun i => wide _) H cost same
   let _ : Nonempty W := ⟨a⟩
@@ -66,9 +67,22 @@ theorem simultaneous_unfillable
   have fewer := Nat.mul_le_mul_left (Fintype.card W ^ d) (Nat.mul_le_mul_right b (occupied_le l))
   have upper := Nat.mul_le_mul_left 2 (density.trans fewer)
   have lower := Nat.mul_lt_mul_of_pos_left gap (pow_pos wp d)
-  have strict := Nat.mul_lt_mul_of_pos_left half (pow_pos pos m)
+  have strict := Nat.mul_lt_mul_of_pos_left half (pow_pos pos v)
   rw [mul_left_comm 2 (Fintype.card W ^ d)] at upper
-  rw [mul_left_comm (q^m),mul_comm (q^m) (Fintype.card W ^ d)] at strict
+  rw [mul_left_comm (q^v),mul_comm (q^v) (Fintype.card W ^ d)] at strict
   exact (lower.trans strict).not_ge upper
+
+theorem simultaneous_unfillable
+    (eq : ∀ z, target K (List.range (d+1)) a y (input a y z) = ∑ i, f i z)
+    (ok : Routed f m n l) (hd : m ≤ d) (big : Fintype.card J * n ≤ b)
+    (cuts : R → Cut) (wide : ∀ k, Route d m (cuts k))
+    (pos : 0 < q) (room : ∀ i, q ^ (active d cuts i).card ≤ Fintype.card W)
+    (gap : 2 * (Fintype.card J * b) < q^m)
+    (loss : 2 * (Fintype.card J * 2 * twoCost (Fintype.card J*n) b) < Fintype.card W ^ m) :
+    ∃ i, ∀ k, Unfillable (original f l i) (cuts k) b := by
+  apply simultaneous_retained (range d) eq ok hd big cuts wide pos (fun i _ => room i) _ gap loss
+  intro k
+  rw [retained,inter_eq_left.mpr (show boundary (cuts k) d ⊆ range d from filter_subset _ _)]
+  exact (wide k).2
 
 end DeltaCircuit.AlgebraicComplexity.Valiant.Chain.Sweep
