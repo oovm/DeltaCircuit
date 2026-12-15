@@ -44,7 +44,7 @@ theorem approx_correct (u : Var I Q → D) (l : List I) (nd : l.Nodup)
           (fun j hj out => fixed j (List.mem_cons_of_mem _ hj)
             (fun hj' => out (mem_erase.mpr ⟨fun e => fresh (e ▸ hj),hj'⟩)))
         rw [approx,entry,map_add,map_sum,map_sum,tail]
-        simp only [map_mul,map_sub,aeval_X,cheap,apply_ite (aeval u),map_zero,map_one,
+        simp only [map_mul,map_sub,aeval_X,cheap,apply_ite (aeval u),map_zero,
           mul_sub,sum_sub_distrib,mul_ite,mul_one,mul_zero,sum_ite_eq',mem_univ,ite_true]
         ring
     · have id := fixed i (by simp) mem
