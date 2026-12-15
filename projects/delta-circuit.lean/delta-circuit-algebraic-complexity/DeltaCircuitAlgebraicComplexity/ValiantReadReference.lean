@@ -23,6 +23,7 @@ def allEdges (K : Type) [Field K] (l : List I) : MvPolynomial (Var I Q) K :=
 def fallback (K : Type) [Field K] (l : List I) (v w a b : Q) : MvPolynomial (Var I Q) K :=
   allEdges K l + C ((if a = b then 1 else 0) - (Fintype.card Q : K)^l.length) * loops K l v w
 
+omit [Fintype Q] in
 theorem loops_unit (u : Var I Q → D) (l : List I) (v w : Q)
     (id : ∀ i ∈ l, unitLayer u i) : aeval u (loops K l v w) = 1 := by
   induction l generalizing v w with
@@ -45,7 +46,7 @@ theorem fallback_unit (u : Var I Q → D) (l : List I) (v w a b : Q)
     (id : ∀ i ∈ l, unitLayer u i) :
     aeval u (fallback K l v w a b) = if a = b then 1 else 0 := by
   rw [fallback,map_add,map_mul,aeval_C,all_unit u l id,loops_unit u l v w id]
-  split <;> simp <;> ring
+  split <;> simp
 
 variable [DecidableEq I]
 
