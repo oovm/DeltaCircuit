@@ -25,21 +25,21 @@ theorem batch_scale (wide : 3 ≤ w) (few : G ≤ w^p) :
 def batchTable (g : J → Ports W d → K) (tag : J → I) (i : I) :=
   subtotal g (univ.filter fun j => tag j = i)
 
-theorem routed_errors
+theorem batch_witness
     (eq : ∀ z, target K (List.range (d+1)) a y (input a y z) = ∑ i, f i z)
     (ok : Routed f (mergeWidth p L) n l) (hd : mergeWidth p L ≤ d)
     (pos : 1 ≤ L) (wide : 32+8*2^d ≤ Fintype.card W)
     (few : Fintype.card J ≤ Fintype.card W^p) (cap : Fintype.card J*n ≤ Fintype.card W^p)
     (dir : ↥(occupied l) → Side) (large : ∀ j, Route d (mergeWidth p L) (dir j))
     (paid : ∀ j, ¬ Unfillable (original f l j) (dir j) (Fintype.card W^p))
-    (tag : ↥(occupied l) → I) (count : Fintype.card I ≤ Fintype.card W^p)
+    (tag : ↥(occupied l) → I)
     (c : Side) (A : I → Finset (Fin d))
-    (matchDir : ∀ j, Aligned (A (tag j)) c (dir j))
-    (cross : ∀ i, A i ⊆ across d c) (sz : ∀ i, (A i).card = v)
-    (size : 4*(3*p+1)+2+r ≤ v) :
-    ∃ i j, i ≠ j ∧
-      RobustBatch A c (Fintype.card W^(2*p)) (3*p+1) v r (batchTable (original f l) tag i) ∧
-      RobustBatch A c (Fintype.card W^(2*p)) (3*p+1) v r (batchTable (original f l) tag j) := by
+    (matchDir : ∀ j, Aligned (A (tag j)) c (dir j)) :
+    ∃ B : I → Ports W d → K,
+      (∀ z, Off z → ∑ i, B i z = 0) ∧
+      Fintype.card W^d < 2*(live line (fun z => ∑ i, B i z)).card ∧
+      (∀ i z, Off z → B i z = batchTable (original f l) tag i z) ∧
+      ∀ i, WindowLow (A i) c (Fintype.card W^(2*p)) (B i) := by
   choose H cost same using fun j => off_pick (paid j)
   let w := Fintype.card W
   have wp : 0 < w := by unfold w; omega
@@ -68,7 +68,26 @@ theorem routed_errors
       rw [two_mul,pow_add]
       exact Nat.mul_le_mul_right _ ((card_le_univ S).trans ((occupied_le l).trans few))
     exact ⟨t,le.trans (Nat.mul_le_mul_left _ lim),rep⟩
+  exact ⟨batchTable H tag,quiet,rich,agree,native⟩
+
+theorem routed_errors
+    (eq : ∀ z, target K (List.range (d+1)) a y (input a y z) = ∑ i, f i z)
+    (ok : Routed f (mergeWidth p L) n l) (hd : mergeWidth p L ≤ d)
+    (pos : 1 ≤ L) (wide : 32+8*2^d ≤ Fintype.card W)
+    (few : Fintype.card J ≤ Fintype.card W^p) (cap : Fintype.card J*n ≤ Fintype.card W^p)
+    (dir : ↥(occupied l) → Side) (large : ∀ j, Route d (mergeWidth p L) (dir j))
+    (paid : ∀ j, ¬ Unfillable (original f l j) (dir j) (Fintype.card W^p))
+    (tag : ↥(occupied l) → I) (count : Fintype.card I ≤ Fintype.card W^p)
+    (c : Side) (A : I → Finset (Fin d))
+    (matchDir : ∀ j, Aligned (A (tag j)) c (dir j))
+    (cross : ∀ i, A i ⊆ across d c) (sz : ∀ i, (A i).card = v)
+    (size : 4*(3*p+1)+2+r ≤ v) :
+    ∃ i j, i ≠ j ∧
+      RobustBatch A c (Fintype.card W^(2*p)) (3*p+1) v r (batchTable (original f l) tag i) ∧
+      RobustBatch A c (Fintype.card W^(2*p)) (3*p+1) v r (batchTable (original f l) tag j) := by
+  obtain ⟨_,quiet,rich,agree,native⟩ :=
+    batch_witness eq ok hd pos wide few cap dir large paid tag c A matchDir
   exact robust_batches quiet rich agree native cross sz (batch_scale (by omega) count)
-    (count.trans (Nat.pow_le_pow_right wp (by omega))) wide size
+    (count.trans (Nat.pow_le_pow_right (by omega : 0 < Fintype.card W) (by omega))) wide size
 
 end DeltaCircuit.AlgebraicComplexity.Valiant.Chain.Sweep
